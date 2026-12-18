@@ -1,30 +1,34 @@
 import 'server-only';
 import {database} from './data';
+import {PLACE_CHANNEL,type placeFeedbackInput} from './place-validation';
 import type {reviewInput} from './review-validation';
 import {referralAtApproval,type ReferralAtApproval} from './referrals';
 import {REFERRAL_REWARD} from './point-validation';
 import {REVISION_GRACE_DAYS} from './review-validation';
 
 export type ReviewRow={
-  application_id:string;revision:number;campaign_id:string;nickname:string;title:string|null;channel:string;post_url:string;state:string;
+  application_id:string;revision:number;campaign_id:string;nickname:string;title:string|null;channel:string;post_url:string|null;feedback_note:string|null;place_nickname:string|null;state:string;
   submitted_at:string;decided_at:string|null;decision_note:string|null;legacy:boolean;has_image:boolean;
   duplicate_post:boolean;duplicate_image:boolean;mission_confirmed:boolean;disclosure_confirmed:boolean;public_confirmed:boolean;
 };
 type Image={type:string;base64:string;sha256:string};
-export async function submitReview(id:string,subject:string,revision:number,channel:string,post:NonNullable<ReturnType<typeof reviewInput>>,image:Image|null){
+export async function submitReview(id:string,subject:string,revision:number,channel:string,post:NonNullable<ReturnType<typeof reviewInput>|ReturnType<typeof placeFeedbackInput>>,image:Image|null){
   const db=database();if(!db)return false;
+  const place=channel===PLACE_CHANNEL,feedback='feedback' in post?post.feedback:null;
+  if(place?(!feedback||!image||post.url!==null):feedback!==null)return false;
   const rows=await db`WITH changed AS (
     UPDATE infl_applications a SET review_url=${post.url},review_note=NULL,status='submitted',
       review_revision=a.review_revision+1,review_resubmit_due_at=NULL
     WHERE a.id=${id} AND a.subject=${subject} AND a.review_revision=${revision} AND a.status IN ('visited','revision')
+      AND (${!place}::boolean OR (a.place_nickname IS NOT NULL AND EXISTS(SELECT 1 FROM infl_campaign_details p WHERE p.campaign_id=a.campaign_id AND p.channel='플레이스')))
       AND (a.status<>'revision' OR a.review_resubmit_due_at IS NULL OR a.review_resubmit_due_at>=now())
       AND NOT EXISTS(SELECT 1 FROM infl_campaign_details d WHERE d.campaign_id=a.campaign_id AND
         (d.review_status<>'approved' OR d.channel<>${channel} OR (a.status='visited' AND d.review_due_at<now())))
     RETURNING a.id,a.review_revision
   ) INSERT INTO infl_review_submissions(application_id,revision,submitted_by,channel,post_url,post_key,image_type,image_base64,image_sha256,
-    mission_confirmed,disclosure_confirmed,public_confirmed,state)
+    mission_confirmed,disclosure_confirmed,public_confirmed,feedback_note,state)
     SELECT id,review_revision,${subject},${channel},${post.url},${post.key},${image?.type??null},${image?.base64??null},${image?.sha256??null},
-      true,true,true,'pending' FROM changed RETURNING application_id`;
+      true,${!place},${!place},${feedback},'pending' FROM changed RETURNING application_id`;
   return rows.length===1;
 }
 export async function decideReview(id:string,revision:number,actor:string,admin:boolean,approved:boolean,note:string,acknowledged:boolean){
@@ -68,7 +72,7 @@ export async function decideReview(id:string,revision:number,actor:string,admin:
 }
 export async function reviewQueue(page:number,channel:string){
   const db=database();if(!db)return null;
-  return await db`SELECT r.application_id,r.revision,a.campaign_id,a.nickname,d.title,r.channel,r.post_url,r.state,r.submitted_at,r.decided_at,r.decision_note,r.legacy,
+  return await db`SELECT r.application_id,r.revision,a.campaign_id,a.nickname,d.title,r.channel,r.post_url,r.feedback_note,a.place_nickname,r.state,r.submitted_at,r.decided_at,r.decision_note,r.legacy,
     r.image_sha256 IS NOT NULL AS has_image,r.mission_confirmed,r.disclosure_confirmed,r.public_confirmed,
     EXISTS(SELECT 1 FROM infl_review_submissions x WHERE x.application_id<>r.application_id AND x.post_key=r.post_key) AS duplicate_post,
     EXISTS(SELECT 1 FROM infl_review_submissions x WHERE x.application_id<>r.application_id AND x.image_sha256=r.image_sha256) AS duplicate_image

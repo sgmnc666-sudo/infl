@@ -6,6 +6,8 @@ import {requireCreator,requireOperator} from '@/lib/member-access';
 import {allowedChannel} from '@/lib/channel-validation';
 import {publicCampaign} from '@/lib/campaign-catalog';
 import {applicationInput,validVisit} from '@/lib/application-validation';
+import {getPlaceProfile} from '@/lib/place-profiles';
+import {PLACE_CHANNEL} from '@/lib/place-validation';
 import {campaignIdPattern} from '@/lib/campaign-editor-validation';
 
 export async function apply(campaignId:string,form:FormData) {
@@ -18,8 +20,10 @@ export async function apply(campaignId:string,form:FormData) {
   const campaign=published.campaign;
   const input=applicationInput(form,campaign);
   const registered=campaign.channel==='인스타그램'?user.profile.instagram:user.profile.blog;
-  const channel=allowedChannel(registered,campaign.channel);
-  if(!input||!channel)redirect(path+'?message=invalid');
+  let place=null;
+  if(campaign.channel===PLACE_CHANNEL){try{place=await getPlaceProfile(user.id);}catch{redirect(path+'?message=unavailable');}}
+  const channel=campaign.channel===PLACE_CHANNEL?place?.profile_url??'':allowedChannel(registered,campaign.channel);
+  if(!input||(campaign.channel===PLACE_CHANNEL?!place:!channel))redirect(path+'?message=invalid');
   const db=database();if(!db)redirect(path+'?message=unavailable');
   let message='sent';
   try{
@@ -33,8 +37,8 @@ export async function apply(campaignId:string,form:FormData) {
              (d.campaign_id IS NOT NULL AND (v.t<d.visit_starts_at OR v.t>d.visit_ends_at)))
         FOR SHARE OF c
       ), registered AS (
-        INSERT INTO infl_applications(campaign_id,subject,nickname,channel_url,motivation,content_plan,visit_preferences,companions)
-        SELECT id,${user.id},${input.nickname},${channel},${input.motivation},${input.contentPlan},p.times,${input.companions}
+        INSERT INTO infl_applications(campaign_id,subject,nickname,channel_url,motivation,content_plan,visit_preferences,companions,place_nickname)
+        SELECT id,${user.id},${input.nickname},${channel},${input.motivation},${input.contentPlan},p.times,${input.companions},${place?.nickname??null}
         FROM eligible CROSS JOIN preferences p WHERE true ON CONFLICT DO NOTHING RETURNING id)
       SELECT EXISTS(SELECT 1 FROM eligible) AS eligible,EXISTS(SELECT 1 FROM registered) AS registered`;
     if(!result[0].eligible)message='closed';

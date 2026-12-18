@@ -34,3 +34,5 @@
 - 7단계 상세 변경: [ADMIN-DASHBOARD-IMPLEMENTATION.md](ADMIN-DASHBOARD-IMPLEMENTATION.md) — 관리자 전용 6개 데이터 집계, 전체 캠페인·신청 현황, 처리 화면 탐색. 기존 권한과 운영 소스 보존.
 
 - 8단계: [INTEGRATION-VERIFICATION.md](INTEGRATION-VERIFICATION.md) — 의존성 설치·빌드 오류 수정, PGlite/SQLite 통합 테스트, 비로그인 접근 및 정적 파일 HTTP 검증. 실제 호스팅·OAuth·동시 접속 검증 별도.
+
+- 9단계: [PLACE-CHANNEL-IMPLEMENTATION.md](PLACE-CHANNEL-IMPLEMENTATION.md) — 플레이스 전용 캠페인·프로필·영수증 및 비공개 의견 검수. 운영 DB 미변경.

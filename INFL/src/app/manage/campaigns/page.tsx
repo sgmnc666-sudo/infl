@@ -4,7 +4,8 @@ import {requireMember,koreanDate} from '@/lib/data';
 import {getProfile} from '@/lib/member-profiles';
 import {canOperate,categories} from '@/lib/member-validation';
 import {ownerCampaigns,displayCampaign,type CampaignRow} from '@/lib/campaign-catalog';
-import {campaignChannels,canEditCampaign} from '@/lib/campaign-editor-validation';
+import CampaignChannelFields from "./CampaignChannelFields";
+import {canEditCampaign} from '@/lib/campaign-editor-validation';
 import {saveCampaign} from './actions';
 import '@/app/activity/panel.css';
 export const dynamic='force-dynamic';
@@ -24,10 +25,9 @@ function CampaignForm({row}:{row?:CampaignRow}) {
       <label>매장 주소<input required name="address" maxLength={200} defaultValue={row?.address??''}/></label>
       <label>영업시간<input required name="hours" maxLength={200} defaultValue={row?.hours??''}/></label>
       <label>카테고리<select name="category" required defaultValue={row?.category??categories[0]}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
-      <label>활동 채널<select name="channel" required defaultValue={row?.channel??campaignChannels[0]}>{campaignChannels.map(c=><option key={c}>{c}</option>)}</select></label>
+      <CampaignChannelFields initialChannel={row?.channel} initialMission={row?.mission} initialPlaceURL={row?.place_url}/>
       <label>제공 혜택<textarea required name="benefit" maxLength={300} defaultValue={row?.benefit??''}/></label>
       <label>매장·캠페인 소개<textarea required name="description" maxLength={2000} defaultValue={row?.description??''}/></label>
-      <label>체험 미션<textarea required name="mission" maxLength={2000} defaultValue={row?.mission??''}/></label>
       <label>모집 인원<input type="number" name="capacity" min={1} max={1000} required defaultValue={row?.capacity??1}/></label>
       <label>신청 시작 (한국 시간)<input type="datetime-local" required name="starts_at" defaultValue={local(row?.starts_at)}/></label>
       <label>신청 마감<input type="datetime-local" required name="closes_at" defaultValue={local(row?.closes_at)}/></label>

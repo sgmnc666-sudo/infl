@@ -14,6 +14,7 @@ export default function CampaignSummary({ campaign, capacity }: { campaign: Camp
       <dl className="campaign-facts">
         <dt>체험 혜택</dt><dd>{campaign.benefit}</dd>
         <dt>활동 채널</dt><dd>{campaign.channel}</dd>
+        {campaign.placeURL&&<><dt>네이버 플레이스</dt><dd><a href={campaign.placeURL} target="_blank" rel="noreferrer">매장 정보 확인 ↗</a></dd></>}
         <dt>모집 인원</dt><dd>{capacity ?? campaign.capacity}명</dd>
         {campaign.address&&<><dt>주소</dt><dd>{campaign.address}</dd></>}
         {campaign.hours&&<><dt>영업시간</dt><dd>{campaign.hours}</dd></>}

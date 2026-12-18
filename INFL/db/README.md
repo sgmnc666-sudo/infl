@@ -34,3 +34,6 @@ D1 `drizzle/0002_referrals.sql`과 PostgreSQL `db/migrations/0004_points_ledger.
 ## 출금 관리
 
 원장 쓰기를 중단하고 DB 백업 후 PostgreSQL `db/migrations/0005_withdrawals.sql`을 적용합니다. [6단계 개발 일지](../docs/WITHDRAWAL-IMPLEMENTATION.md) 및 격리 테스트 DB의 `db/tests/withdrawal_workflow.sql` 참고. 운영 활성화는 계좌 암호화 키, 환산/정산 정책 및 통합 검증 이후에만 수행합니다.
+
+## 네이버 플레이스 활동 채널
+D1 `drizzle/0003_place_profiles.sql`과 PostgreSQL `db/migrations/0006_place_channel.sql`을 적용합니다. 기존 회원·추천코드·활동 기록은 유지합니다. 플레이스 참여는 활성 크리에이터가 MY플레이스 닉네임을 추가 등록하는 방식입니다. 비공개 체험 의견과 실제 본인 영수증만 완료 조건이며, 공개 리뷰 작성·별점·캡처 제출을 조건으로 요구하지 않습니다. [9단계 개발 기록](../docs/PLACE-CHANNEL-IMPLEMENTATION.md)을 참고하세요.

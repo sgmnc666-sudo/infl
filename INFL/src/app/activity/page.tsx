@@ -28,8 +28,8 @@ export default async function Activity({searchParams}:{searchParams:Promise<{mes
   const db=database();
   const records=db&&await readData(()=>db`SELECT a.id,a.campaign_id,a.status,a.created_at,a.review_note,a.review_url,a.visit_at,
     a.motivation,a.content_plan,a.visit_preferences,a.companions,a.visit_note,a.selected_at,
-    a.review_revision,a.review_resubmit_due_at,COALESCE(r.image_sha256 IS NOT NULL,false) AS review_has_image,COALESCE(r.legacy,false) AS review_legacy,
-    c.capacity,c.closes_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,d.category,d.channel,d.benefit,
+    a.review_revision,a.review_resubmit_due_at,a.place_nickname,r.feedback_note,COALESCE(r.image_sha256 IS NOT NULL,false) AS review_has_image,COALESCE(r.legacy,false) AS review_legacy,
+    c.capacity,c.closes_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,d.category,d.channel,d.place_url,d.benefit,
     d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at
     FROM infl_applications a JOIN infl_campaigns c ON c.id=a.campaign_id LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
     LEFT JOIN infl_review_submissions r ON r.application_id=a.id AND r.revision=a.review_revision
@@ -66,15 +66,25 @@ export default async function Activity({searchParams}:{searchParams:Promise<{mes
             {row.status==='visited'&&campaign?.reviewDueAt&&<p>후기 제출 마감: {koreanDate(campaign.reviewDueAt)}</p>}
             {reviewWindow(row.status,campaign?.reviewDueAt,row.review_resubmit_due_at)?<form action={sendReview} className="member-form">
               <input type="hidden" name="id" value={row.id}/><input type="hidden" name="revision" value={row.review_revision}/>
+              {campaign?.channel==='플레이스'?<>
+                <label>비공개 체험 의견 (20~500자)<textarea required name="feedback" minLength={20} maxLength={500} defaultValue={row.feedback_note??''}/></label>
+                <label>본인 영수증 사진 (필수)<input type="file" name="screenshot" accept="image/jpeg,image/png" required/></label>
+                <p className="member-meta">JPG/PNG 512KB 이하. 매장명·방문일·이용 내역만 남기고 카드번호, 연락처 등 개인정보는 가려 주세요.</p>
+                <label className="member-check"><input type="checkbox" name="receipt_confirm" required/>직접 방문한 본인의 실제 영수증입니다.</label>
+                <label className="member-check"><input type="checkbox" name="private_feedback_confirm" required/>비공개 체험 의견이며 공개 리뷰 작성·별점은 완료 조건이 아닙니다.</label>
+              </>:<>
               <label>{campaign?.channel==='인스타그램'?'인스타그램 게시물·릴스':'네이버 블로그 게시물'} 주소<input type="url" name="review" maxLength={2048} required defaultValue={row.review_url??''}/></label>
               <label>후기 캡처 ({campaign?.channel==='인스타그램'?'필수':'선택'})<input type="file" name="screenshot" accept="image/jpeg,image/png" required={campaign?.channel==='인스타그램'}/></label>
               <p className="member-meta">JPG/PNG 512KB 이하. 관계없는 개인정보는 가려 주세요.</p>
               <label className="member-check"><input type="checkbox" name="mission" required/>캠페인의 체험 미션을 확인했고 실제 경험을 작성했어요.</label>
               <label className="member-check"><input type="checkbox" name="disclosure" required/>경제적 이해관계(제공 혜택 등)를 게시물에 명확히 표시했어요.</label>
               <label className="member-check"><input type="checkbox" name="public" required/>검수자가 게시물을 볼 수 있는 공개 상태예요.</label>
-              <button>{row.status==='revision'?'보완 후기 다시 제출':'후기 제출'}</button>
+              </>}
+              <button>{row.status==='revision'?'보완 자료 다시 제출':campaign?.channel==='플레이스'?'방문 증빙 제출':'후기 제출'}</button>
             </form>:<p className="member-notice">후기 제출 기한이 지났어요.</p>}
           </>}
+          {row.place_nickname&&<p>MY플레이스 닉네임: {row.place_nickname}</p>}
+          {row.feedback_note&&<p style={{whiteSpace:'pre-wrap'}}>제출한 비공개 의견: {row.feedback_note}</p>}
           {row.review_url&&<a className="member-link" href={row.review_url} target="_blank" rel="noreferrer">제출한 리뷰 열기</a>}
           {row.review_revision>0&&row.review_has_image&&<ReviewEvidence id={row.id} revision={row.review_revision} hasImage={row.review_has_image}/>}
 

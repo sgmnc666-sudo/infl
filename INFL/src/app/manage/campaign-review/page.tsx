@@ -21,6 +21,7 @@ export default async function CampaignReview({searchParams}:{searchParams:Promis
         <CampaignSummary campaign={campaign}/>
         <form className="member-form" action={reviewCampaign}>
           <input type="hidden" name="id" value={row.id}/><input type="hidden" name="revision" value={row.revision??''}/>
+          {row.channel==='플레이스'&&<label className="member-check"><input type="checkbox" name="place_policy"/>공개 리뷰 작성·별점·평가 내용과 혜택을 연계하지 않는 캠페인인지 확인했습니다.</label>}
           <label>반려 사유 (반려 시 필수)<textarea name="reason" maxLength={300}/></label>
           <div className="flex flex-wrap gap-2"><button name="decision" value="approve">승인</button><button name="decision" value="reject">반려</button></div>
         </form>

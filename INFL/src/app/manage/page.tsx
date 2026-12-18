@@ -25,11 +25,11 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
   const params=await searchParams;
   if(isMemberAdmin(user.id)&&params.view!=='assigned'&&!params.message)return <AdminDashboard data={await dashboardData()}/>;
   const db=database();
-  const owned=db&&await readData(()=>db`SELECT c.id,c.capacity,c.closes_at,c.selection_finalized_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,d.category,d.channel,d.benefit,
+  const owned=db&&await readData(()=>db`SELECT c.id,c.capacity,c.closes_at,c.selection_finalized_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,d.category,d.channel,d.place_url,d.benefit,
     d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at
     FROM infl_campaigns c JOIN infl_operators o ON o.campaign_id=c.id LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
     WHERE o.subject=${user.id} ORDER BY c.id`);
-  const entries=owned?.length && db ? await readData(()=>db`SELECT a.id,a.campaign_id,a.nickname,a.channel_url,a.status,a.visit_at,a.review_url,a.review_note,a.created_at,a.motivation,a.content_plan,a.visit_preferences,a.companions,a.visit_note,a.selected_at,a.review_revision,a.review_resubmit_due_at,
+  const entries=owned?.length && db ? await readData(()=>db`SELECT a.id,a.campaign_id,a.nickname,a.channel_url,a.status,a.visit_at,a.review_url,a.review_note,a.created_at,a.motivation,a.content_plan,a.visit_preferences,a.companions,a.visit_note,a.selected_at,a.review_revision,a.review_resubmit_due_at,a.place_nickname,r.feedback_note,
     COALESCE(r.image_sha256 IS NOT NULL,false) AS review_has_image,COALESCE(r.legacy,false) AS review_legacy,
     EXISTS(SELECT 1 FROM infl_review_submissions x WHERE x.application_id<>a.id AND
       ((r.post_key IS NOT NULL AND x.post_key=r.post_key) OR (r.image_sha256 IS NOT NULL AND x.image_sha256=r.image_sha256))) AS review_duplicate
@@ -58,7 +58,9 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
               <p className="member-meta">{koreanDate(row.created_at)} 신청</p>
               {row.motivation&&<><p style={{whiteSpace:'pre-wrap'}}>지원 동기: {row.motivation}</p><p style={{whiteSpace:'pre-wrap'}}>콘텐츠 계획: {row.content_plan}</p><p>동반 인원: {row.companions}명</p>{Array.isArray(row.visit_preferences)&&row.visit_preferences.map((v,i)=><p key={v}>희망 {i+1}순위 · {koreanDate(v)}</p>)}</>}
               {row.visit_note&&<p>일정 변경 요청 · {row.visit_note}</p>}
-              <p><a className="member-link" href={row.channel_url} target="_blank" rel="noreferrer">활동 채널 열기</a></p>
+              {row.place_nickname&&<p>MY플레이스 닉네임: {row.place_nickname}</p>}
+              {row.channel_url&&<p><a className="member-link" href={row.channel_url} target="_blank" rel="noreferrer">활동 채널 열기</a></p>}
+              {row.feedback_note&&<p style={{whiteSpace:'pre-wrap'}}>비공개 체험 의견: {row.feedback_note}</p>}
               {row.visit_at&&<p>방문 일정 · {koreanDate(row.visit_at)}</p>}
               {row.review_url&&<a className="member-link" href={row.review_url} target="_blank" rel="noreferrer">리뷰 확인</a>}
               {row.review_note&&<p>보완 사유 · {row.review_note}</p>}

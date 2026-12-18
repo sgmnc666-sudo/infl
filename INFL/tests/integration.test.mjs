@@ -152,6 +152,37 @@ test('source integration: member approval → campaign → application → revie
       assert.equal((await points.pointSummary(referrer)).balance,'50000');
       assert.equal((await dashboard.dashboardData()).withdrawals.rejected,'1');
     });
+    await t.test('place channel: profile, approval policy, receipt-only private feedback, duplicate detection',async()=>{
+      const placeProfiles=lib('place-profiles'),place='integration-place';
+      const draftPlace={...draft,channel:'플레이스',mission:lib('place-validation').PLACE_MISSION,placeURL:'https://map.naver.com/p/entry/place/123'};
+      assert.equal(await placeProfiles.savePlaceProfile(business,{nickname:'business',profileURL:''}),false);
+      assert.equal(await placeProfiles.savePlaceProfile(creator,{nickname:'creator1',profileURL:''}),true);
+      assert.equal((await placeProfiles.getPlaceProfile(creator)).nickname,'creator1');
+      assert.equal(await campaigns.createCampaign(place,business,draftPlace,'image/png','dGVzdA=='),true);
+      assert.equal(await campaigns.decideCampaign(place,0,admin,true,''),false);
+      assert.equal(await campaigns.decideCampaign(place,0,admin,true,'',true),true);
+      await pg.query("UPDATE infl_campaign_details SET starts_at=$1 WHERE campaign_id=$2",[at(-1),place]);
+      const f=form({nickname:'creator',motivation:'a'.repeat(60),content_plan:'b'.repeat(60),visit1:visit,companions:0,consent:'on'});
+      actor=referrer;await expectRedirect(()=>actions.apply(place,f),'/apply/'+place+'?message=invalid');
+      actor=creator;await expectRedirect(()=>actions.apply(place,f),'/activity?message=sent');
+      const application=(await pg.query('SELECT id,place_nickname,channel_url FROM infl_applications WHERE campaign_id=$1',[place])).rows[0];
+      assert.equal(application.place_nickname,'creator1');assert.equal(application.channel_url,'');
+      await pg.query("UPDATE infl_applications SET status='visited' WHERE id=$1",[application.id]);
+      const feedback={url:null,key:null,feedback:'실제 방문한 매장의 이용 경험을 비공개로 전달합니다.'};
+      const image={type:'image/png',base64:'dGVzdA==',sha256:'a'.repeat(64)};
+      assert.equal(await reviews.submitReview(application.id,creator,0,'플레이스',feedback,null),false);
+      assert.equal(await reviews.submitReview(application.id,creator,0,'플레이스',{url:'https://instagram.com/p/a/',key:'instagram:a'},image),false);
+      assert.equal(await reviews.submitReview(application.id,creator,0,'플레이스',feedback,image),true);
+      const queue=await reviews.reviewQueue(1,'플레이스');
+      assert.equal(queue.length,1);assert.equal(queue[0].post_url,null);assert.equal(queue[0].public_confirmed,false);assert.equal(queue[0].feedback_note,feedback.feedback);assert.equal(queue[0].duplicate_image,true);
+      assert.equal(await reviews.decideReview(application.id,1,business,false,true,'',false),false);
+      assert.equal(await reviews.decideReview(application.id,1,admin,true,true,'',false),false);
+      assert.equal(await reviews.decideReview(application.id,1,admin,true,true,'',true),true);
+      // Creator had already received a first-approval milestone: no duplicate referral reward.
+      assert.equal((await points.pointSummary(referrer)).balance,'50000');
+      actor=admin;
+      assert.equal((await dashboard.adminCampaigns('approved',1)).length,2);
+    });
   }finally{
     for(const key of Object.keys(process.env))if(!(key in oldEnv))delete process.env[key];
     for(const [k,v] of Object.entries(oldEnv))process.env[k]=v;

@@ -1,5 +1,8 @@
 'use server';
 import { redirect } from 'next/navigation';
+import {requireCreator} from '@/lib/member-access';
+import {placeProfileInput} from '@/lib/place-validation';
+import {savePlaceProfile} from '@/lib/place-profiles';
 import { requireMember } from '@/lib/data';
 import { isMemberAdmin } from '@/lib/member-directory';
 import { registerCreator, submitBusiness } from '@/lib/member-profiles';
@@ -36,4 +39,13 @@ export async function saveBusiness(form:FormData) {
     if(await submitBusiness(user.id,name,number,type,Buffer.from(bytes).toString('base64'))) result='saved';
   } catch {result='unavailable';}
   redirect('/onboarding?role=business&result='+result);
+}
+
+export async function savePlace(form:FormData) {
+  const user=await requireCreator('/onboarding');
+  const input=placeProfileInput(form);
+  if(!input)redirect('/onboarding?place_result=invalid');
+  let result='changed';
+  try{if(await savePlaceProfile(user.id,input))result='saved';}catch{result='unavailable';}
+  redirect('/onboarding?place_result='+result);
 }

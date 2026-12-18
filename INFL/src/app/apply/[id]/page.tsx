@@ -7,6 +7,8 @@ import { database, readData, koreanDate, messages } from '@/lib/data';
 import CampaignApplication from "@/components/CampaignApplication";
 import { requireCreator } from '@/lib/member-access';
 import { publicCampaign } from '@/lib/campaign-catalog';
+import {getPlaceProfile} from '@/lib/place-profiles';
+import {PLACE_CHANNEL} from '@/lib/place-validation';
 import { localVisitInput,MAX_COMPANIONS } from '@/lib/application-validation';
 import { apply } from '@/app/activity/actions';
 
@@ -22,7 +24,10 @@ export default async function ApplyPage({params,searchParams}:{params:Promise<{i
   if(!published) notFound();
   const campaign=published.campaign;
   const user=await requireCreator('/apply/'+id);
-  const registeredChannel=campaign.channel==='인스타그램'?user.profile.instagram:user.profile.blog;
+  const isPlace=campaign.channel===PLACE_CHANNEL;
+  let place:Awaited<ReturnType<typeof getPlaceProfile>>=null;
+  if(isPlace){try{place=await getPlaceProfile(user.id);}catch{/* no application until profile can be loaded */}}
+  const registeredChannel=isPlace?place?.nickname:campaign.channel==='인스타그램'?user.profile.instagram:user.profile.blog;
   const db=database();
   const rows=db && await readData(()=>db`SELECT capacity,closes_at,
     EXISTS(SELECT 1 FROM infl_applications a WHERE a.campaign_id=c.id AND a.subject=${user.id}) AS applied
@@ -37,10 +42,10 @@ export default async function ApplyPage({params,searchParams}:{params:Promise<{i
       <><p className="campaign-note">{koreanDate(item.closes_at)} 마감</p>
       <form action={apply.bind(null,id)} className="campaign-form">
         <label>활동 닉네임<input required maxLength={40} name="nickname" autoComplete="nickname" defaultValue={user.name?.slice(0,40)??''}/></label>
-        <label>활동 채널 주소<input type="url" readOnly value={registeredChannel} /></label>
-        <p className="campaign-note">등록한 {campaign.channel==='인스타그램'?'인스타그램':'네이버 블로그'} 주소입니다.</p>
+        <label>{isPlace?'MY플레이스 닉네임':'활동 채널 주소'}<input type={isPlace?'text':'url'} readOnly value={registeredChannel} /></label>
+        <p className="campaign-note">{isPlace?'실제 방문과 비공개 체험 의견만 제출하며, 공개 리뷰 작성은 선택입니다.':'등록한 활동 채널 주소입니다.'}</p>
         <label>지원 동기 (50~300자)<textarea name="motivation" required minLength={50} maxLength={300} rows={4}/></label>
-        <label>콘텐츠 제작 계획 (50~500자)<textarea name="content_plan" required minLength={50} maxLength={500} rows={5} placeholder={campaign.channel==='인스타그램'?'촬영 콘셉트, 게시물·릴스 콘텐츠 계획':'방문 후기 및 블로그 콘텐츠 구성 계획'}/></label>
+        <label>{isPlace?'체험 계획':'콘텐츠 제작 계획'} (50~500자)<textarea name="content_plan" required minLength={50} maxLength={500} rows={5} placeholder={isPlace?'방문 시 확인하고 싶은 서비스·체험 내용':campaign.channel==='인스타그램'?'촬영 콘셉트, 게시물·릴스 콘텐츠 계획':'방문 후기 및 블로그 콘텐츠 구성 계획'}/></label>
         <label>방문 희망 일시 1순위 (한국 시간)<input type="datetime-local" name="visit1" required min={localVisitInput(campaign.visitStartsAt)||undefined} max={localVisitInput(campaign.visitEndsAt)||undefined}/></label>
         <label>방문 희망 일시 2순위 (선택)<input type="datetime-local" name="visit2" min={localVisitInput(campaign.visitStartsAt)||undefined} max={localVisitInput(campaign.visitEndsAt)||undefined}/></label>
         <label>방문 희망 일시 3순위 (선택)<input type="datetime-local" name="visit3" min={localVisitInput(campaign.visitStartsAt)||undefined} max={localVisitInput(campaign.visitEndsAt)||undefined}/></label>

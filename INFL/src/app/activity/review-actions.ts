@@ -5,6 +5,7 @@ import {database} from '@/lib/data';
 import {requireCreator} from '@/lib/member-access';
 import {publicCampaign} from '@/lib/campaign-catalog';
 import {applicationIdPattern,parseRevision,reviewInput,reviewImageType,reviewWindow,MAX_REVIEW_IMAGE_BYTES} from '@/lib/review-validation';
+import {PLACE_CHANNEL,placeFeedbackInput} from '@/lib/place-validation';
 import {submitReview} from '@/lib/reviews';
 
 export async function sendReview(form:FormData){
@@ -23,7 +24,7 @@ export async function sendReview(form:FormData){
       if(!campaign)message='changed';
       else if(!reviewWindow(row.status,row.review_due_at,row.review_resubmit_due_at))message='review_closed';
       else{
-        const input=reviewInput(form,campaign.channel),file=form.get('screenshot');
+        const input=campaign.channel===PLACE_CHANNEL?placeFeedbackInput(form):reviewInput(form,campaign.channel),file=form.get('screenshot');
         let image:{type:string;base64:string;sha256:string}|null=null;
         let validImage=true;
         if(file instanceof File&&file.size>0){
@@ -34,7 +35,7 @@ export async function sendReview(form:FormData){
             else image={type,base64:Buffer.from(bytes).toString('base64'),sha256:createHash('sha256').update(bytes).digest('hex')};
           }
         }
-        if(!input||!validImage||(campaign.channel==='인스타그램'&&!image))message='review_invalid';
+        if(!input||!validImage||((campaign.channel==='인스타그램'||campaign.channel===PLACE_CHANNEL)&&!image))message='review_invalid';
         else if(await submitReview(id,user.id,revision,campaign.channel,input,image))message='review_sent';
       }
     }

@@ -5,7 +5,8 @@ import { isMemberAdmin } from '@/lib/member-directory';
 import { getProfile, creatorDetails, type Profile } from '@/lib/member-profiles';
 import { normalizeReferralCode } from '@/lib/point-validation';
 import { categories } from '@/lib/member-validation';
-import { saveCreator, saveBusiness } from './actions';
+import {getPlaceProfile,type PlaceProfile} from '@/lib/place-profiles';
+import { saveCreator, saveBusiness,savePlace } from './actions';
 import '@/app/activity/panel.css';
 export const dynamic='force-dynamic';
 
@@ -16,7 +17,7 @@ const notices:Record<string,string>={
   referral:'추천인 코드를 확인해 주세요. 존재하지 않는 코드 또는 본인·동일 연락처 추천은 등록할 수 없어요.',
   unavailable:'등록할 수 없어요. 이미 심사 중인 사업자번호인지 확인하거나 잠시 후 다시 시도해 주세요.',
 };
-export default async function Onboarding({searchParams}:{searchParams:Promise<{role?:string;result?:string;ref?:string}>}) {
+export default async function Onboarding({searchParams}:{searchParams:Promise<{role?:string;result?:string;ref?:string;place_result?:string}>}) {
   const params=await searchParams;
   const role=params.role==='business'?'business':params.role==='creator'?'creator':null;
   const ref=normalizeReferralCode(params.ref)??'';
@@ -31,6 +32,8 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{r
     if(profile?.role==='creator') details=await creatorDetails(user.id);
   }
   catch {return <main className="member-shell campaign-main"><h1>회원 등록</h1><p className="member-notice">회원 정보를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.</p></main>;}
+  let place:PlaceProfile|null=null,placeUnavailable=false;
+  if(profile?.role==='creator'){try{place=await getPlaceProfile(user.id);}catch{placeUnavailable=true;}}
   return <main className="member-shell campaign-main">
     <h1>{profile?'내 회원 정보':'회원 유형 선택'}</h1>
     {params.result&&Object.hasOwn(notices,params.result)&&<p role="status" className="member-notice">{notices[params.result]}</p>}
@@ -62,6 +65,16 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{r
         <label className="member-check"><input type="checkbox" required name="consent"/>회원 등록 및 활동 관리를 위해 입력 정보를 저장하는 데 동의합니다.</label>
         <button>{profile?'정보 저장':'회원 등록'}</button>
       </form>
+    </section>}
+    {profile?.role==='creator'&&<section className="member-card"><h2>네이버 플레이스 활동 정보</h2>
+      {params.place_result&&Object.hasOwn(notices,params.place_result)&&<p role="status" className="member-notice">{notices[params.place_result]}</p>}
+      {placeUnavailable?<p>플레이스 정보를 조회할 수 없어요.</p>:<form action={savePlace} className="member-form">
+        <label>MY플레이스 닉네임<input name="place_nickname" required maxLength={20} defaultValue={place?.nickname??''}/></label>
+        <label>공개 프로필 URL (선택)<input type="url" name="place_profile_url" maxLength={2048} defaultValue={place?.profile_url??''}/></label>
+        <p>실제 방문 확인과 비공개 의견 제출에 사용합니다. 계정 소유권 자동 인증은 아닙니다.</p>
+        <label className="member-check"><input type="checkbox" name="place_consent" required/>플레이스 참여를 위해 활동 정보를 저장하는 데 동의합니다.</label>
+        <button>{place?'플레이스 정보 수정':'플레이스 등록'}</button>
+      </form>}
     </section>}
     {((!profile&&role==='business')||profile?.status==='rejected')&&<section className="member-card">
       <h2>{profile?'사업자 재심사 요청':'사업자 등록'}</h2>

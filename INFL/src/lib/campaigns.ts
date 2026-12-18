@@ -3,7 +3,7 @@ export type Campaign = {
   benefit:string;capacity:number;image:string;copy:string;
   address?:string;hours?:string;mission?:string;startsAt?:string;closesAt?:string;
   selectionAt?:string;visitStartsAt?:string;visitEndsAt?:string;reviewDueAt?:string;
-  applicants?:number;
+  applicants?:number;placeURL?:string;
 };
 export const campaigns:Campaign[] = [
  {id:"bar",title:"야화 혼술바",area:"구로디지털단지",region:"구로",category:"술집·바",channel:"인스타그램",benefit:"시그니처 칵테일 2잔 제공",capacity:5,image:"/images/cocktail.webp",copy:"은은한 조명 아래, 바텐더가 건네는 시그니처 칵테일을 만나보세요."},

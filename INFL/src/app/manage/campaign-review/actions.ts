@@ -12,7 +12,7 @@ export async function reviewCampaign(form:FormData) {
   if(typeof id!=='string'||!campaignIdPattern.test(id)||typeof rev!=='string'||!/^\d+$/.test(rev)||!Number.isSafeInteger(Number(rev))||
     !(decision==='approve'||decision==='reject')||(decision==='reject'&&(!reason||reason.length>300))) redirect('/manage/campaign-review?result=invalid');
   let result='changed';
-  try {if(await decideCampaign(id,Number(rev),admin.id,decision==='approve',reason))result='saved';}
+  try {if(await decideCampaign(id,Number(rev),admin.id,decision==='approve',reason,form.get('place_policy')==='on'))result='saved';}
   catch {result='unavailable';}
   redirect('/manage/campaign-review?result='+result);
 }
