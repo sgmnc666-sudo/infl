@@ -26,3 +26,7 @@ PostgreSQL에 `db/migrations/0001_campaign_details.sql`을 추가 적용해야 �
 ## 후기 제출·검수
 
 `db/migrations/0003_review_submissions.sql`을 0002 이후 적용합니다. 기존 URL을 버전 기록으로 이관하며 상태를 보존합니다. [4단계 개발 일지](../docs/REVIEW-IMPLEMENTATION.md) 참고. 테스트 DB에서 `db/tests/review_submissions.sql`을 실행하세요.
+
+## 추천인·포인트
+
+D1 `drizzle/0002_referrals.sql`과 PostgreSQL `db/migrations/0004_points_ledger.sql`을 순서에 맞게 적용합니다. [5단계 개발 일지](../docs/REFERRAL-POINTS-IMPLEMENTATION.md) 및 테스트 DB의 `db/tests/points_ledger.sql` 참고.

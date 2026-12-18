@@ -31,3 +31,12 @@
 .review-evidence{margin:12px 0;max-width:320px}
 .review-evidence img{display:block;width:auto;max-width:100%;max-height:340px;object-fit:contain;border:1px solid var(--stroke);border-radius:10px;background:#f8f6fa}
 .review-evidence figcaption a{font-size:13px;color:var(--accent);text-decoration:underline}
+.point-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.point-summary strong{font-size:clamp(20px,3vw,30px);color:var(--accent);overflow-wrap:anywhere}
+.point-code{font-size:22px;font-weight:750;letter-spacing:.04em;color:var(--accent)}
+.point-share{display:grid;gap:6px;margin:14px 0}
+.point-share input{min-width:0;width:100%;border:1px solid var(--stroke);border-radius:8px;padding:9px}
+.point-table{overflow-x:auto}.point-table table{border-collapse:collapse;min-width:540px;width:100%;text-align:left}
+.point-table th,.point-table td{border-bottom:1px solid var(--stroke);padding:10px 7px}
+.member-cta:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:620px){.point-summary{grid-template-columns:1fr;gap:0}.point-summary .member-card{margin-bottom:10px}}

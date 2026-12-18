@@ -26,3 +26,5 @@
 - 3단계 상세 변경: [APPLICATION-WORKFLOW-IMPLEMENTATION.md](APPLICATION-WORKFLOW-IMPLEMENTATION.md)
 
 - 4단계 상세 변경: [REVIEW-IMPLEMENTATION.md](REVIEW-IMPLEMENTATION.md) — 채널별 게시물/캡처, 기한, 버전 검수, 동일 링크/파일 중복 의심 코드 추가. PostgreSQL 실 DB 검증과 플레이스는 후속 작업.
+
+- 5단계 상세 변경: [REFERRAL-POINTS-IMPLEMENTATION.md](REFERRAL-POINTS-IMPLEMENTATION.md) — 추천 코드·최초 후기 승인 보상·거래 원장·수동 회수 코드 추가. 출금 기능 및 실 DB 검증 필요.

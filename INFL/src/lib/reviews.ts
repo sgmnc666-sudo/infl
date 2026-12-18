@@ -1,6 +1,8 @@
 import 'server-only';
 import {database} from './data';
 import type {reviewInput} from './review-validation';
+import {referralAtApproval,type ReferralAtApproval} from './referrals';
+import {REFERRAL_REWARD} from './point-validation';
 import {REVISION_GRACE_DAYS} from './review-validation';
 
 export type ReviewRow={
@@ -27,6 +29,14 @@ export async function submitReview(id:string,subject:string,revision:number,chan
 }
 export async function decideReview(id:string,revision:number,actor:string,admin:boolean,approved:boolean,note:string,acknowledged:boolean){
   const db=database();if(!db)return false;
+  let referral:ReferralAtApproval={referrer:null,eligible:false};
+  if(approved){
+    const target=await db`SELECT a.subject FROM infl_applications a WHERE a.id=${id} AND a.review_revision=${revision} AND a.status='submitted'
+      AND (${admin} OR EXISTS(SELECT 1 FROM infl_operators o WHERE o.subject=${actor} AND o.campaign_id=a.campaign_id))`;
+    if(!target[0])return false;
+    // If member storage is unavailable, do not approve without recording the reward milestone.
+    referral=await referralAtApproval(String(target[0].subject));
+  }
   // Match the current submitted version and check duplicate evidence at decision time.
   // Business operators can request a revision, but duplicate approvals need an admin.
   const rows=await db`WITH eligible AS (
@@ -40,11 +50,20 @@ export async function decideReview(id:string,revision:number,actor:string,admin:
     FROM eligible e WHERE a.id=e.application_id AND a.review_revision=e.revision AND a.status='submitted'
       AND (${admin} OR EXISTS(SELECT 1 FROM infl_operators o WHERE o.subject=${actor} AND o.campaign_id=a.campaign_id))
       AND (NOT ${approved} OR NOT e.duplicate OR (${admin} AND ${acknowledged}))
-    RETURNING a.id,a.review_revision
-  ) UPDATE infl_review_submissions r SET state=${approved?'approved':'revision'},decided_by=${actor},decided_at=now(),
+    RETURNING a.id,a.review_revision,a.subject
+  ), decision AS (UPDATE infl_review_submissions r SET state=${approved?'approved':'revision'},decided_by=${actor},decided_at=now(),
     decision_note=${approved?null:note},duplicate_ack=(${admin} AND ${approved} AND ${acknowledged})
     FROM changed c WHERE r.application_id=c.id AND r.revision=c.review_revision AND r.state='pending'
-    RETURNING r.application_id`;
+    RETURNING r.application_id,c.subject
+  ), first_approval AS (
+    INSERT INTO infl_first_review_approval(invitee_subject,application_id,referrer_subject,eligible)
+    SELECT subject,application_id,${referral.referrer},${referral.eligible} FROM decision
+    WHERE ${approved} ON CONFLICT(invitee_subject) DO NOTHING RETURNING invitee_subject,application_id,referrer_subject,eligible
+  ), reward AS (
+    INSERT INTO infl_point_ledger(owner_subject,kind,amount,event_key,invitee_subject,application_id,reason,actor_subject)
+    SELECT referrer_subject,'referral_reward',${REFERRAL_REWARD},'referral:'||invitee_subject,invitee_subject,application_id,'추천 회원 최초 후기 승인',${actor}
+    FROM first_approval WHERE eligible AND referrer_subject IS NOT NULL ON CONFLICT DO NOTHING RETURNING id
+  ) SELECT application_id,(SELECT count(*) FROM reward) AS reward_count FROM decision`;
   return rows.length===1;
 }
 export async function reviewQueue(page:number,channel:string){

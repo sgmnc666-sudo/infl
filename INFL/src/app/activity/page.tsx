@@ -81,6 +81,7 @@ export default async function Activity({searchParams}:{searchParams:Promise<{mes
         </article>;
       })}
     <details><summary>내 계정 정보</summary><p>{user.name||'회원'} · 계정 ID <code>{user.id}</code></p></details>
+    <p><Link className="member-link" href="/points">포인트·추천인</Link></p>
     <p><Link className="member-link" href="/onboarding">회원 정보</Link></p>
     <p><Link className="member-link" href="/logout">로그아웃</Link></p>
   </Panel>;

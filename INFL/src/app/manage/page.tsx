@@ -35,7 +35,7 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
   const message = (await searchParams).message;
   return <>
     {!isMemberAdmin(user.id)&&<p className="mb-4"><Link className="manage-action" href="/manage/campaigns">내 캠페인 등록·수정</Link></p>}
-    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link><Link className="manage-action" href="/manage/reviews">후기 검수</Link></div>}
+    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link><Link className="manage-action" href="/manage/reviews">후기 검수</Link><Link className="manage-action" href="/manage/points">포인트 관리</Link></div>}
     {message && Object.hasOwn(messages, message) && <p role="status" className="manage-notice">{messages[message]}</p>}
     {!owned||!entries?<p className="member-card">지금은 운영 정보를 불러올 수 없어요.</p>:
       !owned.length?<p className="member-card">담당자로 등록된 캠페인이 없어요.</p>:

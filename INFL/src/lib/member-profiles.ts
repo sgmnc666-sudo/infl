@@ -1,4 +1,5 @@
 import 'server-only';
+import {randomBytes} from 'node:crypto';
 import { directory } from './member-directory';
 import type { MemberRole, ProfileStatus, creatorInput } from './member-validation';
 
@@ -18,15 +19,22 @@ export async function creatorDetails(subject:string) {
     .bind(subject).all<NonNullable<ReturnType<typeof creatorInput>>>();
   return result.results[0]??null;
 }
-export async function registerCreator(subject:string, data:NonNullable<ReturnType<typeof creatorInput>>) {
+export async function registerCreator(subject:string, data:NonNullable<ReturnType<typeof creatorInput>>, referral:string='') {
+  const code=randomBytes(8).toString('hex').toUpperCase();
   const result=await directory().prepare(`INSERT INTO infl_member_profiles
-    (subject,role,status,name,phone,email,region,category,instagram,blog)
-    VALUES(?,'creator','active',?,?,?,?,?,?,?) ON CONFLICT(subject) DO UPDATE SET
+    (subject,role,status,name,phone,email,region,category,instagram,blog,referral_code,referred_by)
+    SELECT q.who,'creator','active',?,q.phone,q.email,?,?,?,?,?,r.subject
+    FROM (SELECT ? AS who,? AS phone,? AS email,? AS code) q
+    LEFT JOIN infl_member_profiles r ON r.referral_code=q.code AND r.role='creator' AND r.status='active'
+      AND r.subject<>q.who AND r.phone<>q.phone AND lower(r.email)<>lower(q.email)
+    WHERE q.code='' OR r.subject IS NOT NULL
+    ON CONFLICT(subject) DO UPDATE SET
       name=excluded.name,phone=excluded.phone,email=excluded.email,region=excluded.region,
       category=excluded.category,instagram=excluded.instagram,blog=excluded.blog,
+      referral_code=COALESCE(infl_member_profiles.referral_code,excluded.referral_code),
       revision=infl_member_profiles.revision+1,updated_at=CURRENT_TIMESTAMP
     WHERE infl_member_profiles.role='creator' AND infl_member_profiles.status='active'`)
-    .bind(subject,data.name,data.phone,data.email,data.region,data.category,data.instagram,data.blog).run();
+    .bind(data.name,data.region,data.category,data.instagram,data.blog,code,subject,data.phone,data.email,referral).run();
   return result.meta.changes===1;
 }
 export async function submitBusiness(subject:string,name:string,number:string,type:string,certificate:string) {

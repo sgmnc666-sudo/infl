@@ -3,17 +3,21 @@ import { redirect } from 'next/navigation';
 import { requireMember } from '@/lib/data';
 import { isMemberAdmin } from '@/lib/member-directory';
 import { registerCreator, submitBusiness } from '@/lib/member-profiles';
+import { normalizeReferralCode } from '@/lib/point-validation';
 import { creatorInput, validBusinessNumber, certificateType, MAX_CERTIFICATE_BYTES } from '@/lib/member-validation';
 
 export async function saveCreator(form:FormData) {
   const user=await requireMember('/onboarding?role=creator');
   if (isMemberAdmin(user.id)) redirect('/manage');
   const input=creatorInput(form);
-  if (!input) redirect('/onboarding?role=creator&result=invalid');
+  const referral=normalizeReferralCode(form.get('referral'));
+  if(referral===null) redirect('/onboarding?role=creator&result=referral');
+  const next='/onboarding?role=creator'+(referral?'&ref='+encodeURIComponent(referral):'');
+  if (!input) redirect(next+'&result=invalid');
   let result='changed';
-  try { if(await registerCreator(user.id,input)) result='saved'; }
+  try { if(await registerCreator(user.id,input,referral)) result='saved'; else if(referral)result='referral'; }
   catch {result='unavailable';}
-  redirect('/onboarding?role=creator&result='+result);
+  redirect(next+'&result='+result);
 }
 export async function saveBusiness(form:FormData) {
   const user=await requireMember('/onboarding?role=business');

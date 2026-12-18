@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireMember } from '@/lib/data';
 import { isMemberAdmin } from '@/lib/member-directory';
 import { getProfile, creatorDetails, type Profile } from '@/lib/member-profiles';
+import { normalizeReferralCode } from '@/lib/point-validation';
 import { categories } from '@/lib/member-validation';
 import { saveCreator, saveBusiness } from './actions';
 import '@/app/activity/panel.css';
@@ -12,12 +13,16 @@ const notices:Record<string,string>={
   invalid:'입력값과 이미지 형식·용량을 확인해 주세요.',
   changed:'이미 등록되었거나 처리 상태가 변경되었어요.',
   saved:'등록 정보를 저장했어요.',
+  referral:'추천인 코드를 확인해 주세요. 존재하지 않는 코드 또는 본인·동일 연락처 추천은 등록할 수 없어요.',
   unavailable:'등록할 수 없어요. 이미 심사 중인 사업자번호인지 확인하거나 잠시 후 다시 시도해 주세요.',
 };
-export default async function Onboarding({searchParams}:{searchParams:Promise<{role?:string;result?:string}>}) {
+export default async function Onboarding({searchParams}:{searchParams:Promise<{role?:string;result?:string;ref?:string}>}) {
   const params=await searchParams;
   const role=params.role==='business'?'business':params.role==='creator'?'creator':null;
-  const user=await requireMember('/onboarding'+(role?'?role='+role:''));
+  const ref=normalizeReferralCode(params.ref)??'';
+  const next=new URLSearchParams();if(role)next.set('role',role);if(ref&&role==='creator')next.set('ref',ref);
+  const user=await requireMember('/onboarding'+(next.size?'?'+next:''));
+
   if(isMemberAdmin(user.id)) redirect('/manage');
   let profile:Profile|null;
   let details:Awaited<ReturnType<typeof creatorDetails>>=null;
@@ -32,7 +37,7 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{r
     {profile && <section className="member-card">
       <h2>{profile.name}</h2>
       <p>{profile.role==='creator'?'인플루언서':'사업자'} · {profile.status==='active'?'등록 완료':profile.status==='pending'?'승인 대기':profile.status==='approved'?'승인 완료':'승인 반려'}</p>
-      {profile.status==='active'&&<Link className="member-cta" href="/activity">내 활동</Link>}
+      {profile.status==='active'&&<div className="flex flex-wrap gap-2"><Link className="member-cta" href="/activity">내 활동</Link><Link className="member-link" href="/points">포인트·추천인</Link></div>}
       {profile.status==='pending'&&<p>사업자등록증 확인 후 관리 기능을 이용할 수 있어요.</p>}
       {profile.status==='approved'&&<div className="flex flex-wrap gap-2"><Link className="member-cta" href="/manage">파트너 센터</Link><Link className="member-link" href="/manage/campaigns">캠페인 등록·수정</Link></div>}
       {profile.status==='rejected'&&<p>반려 사유: {profile.rejection_reason}</p>}
@@ -52,6 +57,8 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{r
         <label>인스타그램 프로필 주소<input type="url" name="instagram" maxLength={2048} defaultValue={details?.instagram??''} placeholder="https://www.instagram.com/계정"/></label>
         <label>네이버 블로그 주소<input type="url" name="blog" maxLength={2048} defaultValue={details?.blog??''} placeholder="https://blog.naver.com/계정"/></label>
         <p>활동 채널을 한 개 이상 등록해 주세요.</p>
+        {!profile&&<label>추천인 코드 (선택)<input name="referral" maxLength={16} autoComplete="off" defaultValue={ref} placeholder="16자리 추천인 코드"/></label>}
+
         <label className="member-check"><input type="checkbox" required name="consent"/>회원 등록 및 활동 관리를 위해 입력 정보를 저장하는 데 동의합니다.</label>
         <button>{profile?'정보 저장':'회원 등록'}</button>
       </form>
