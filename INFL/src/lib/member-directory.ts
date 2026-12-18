@@ -12,8 +12,9 @@ declare global {
 export interface Member {
   subject:string; provider:string; display_name:string; joined_at:string;
   last_login_at:string; admin_note:string; note_version:number;
+  role?: "creator"|"business"|null; status?: "active"|"pending"|"approved"|"rejected"|null;
 }
-function directory() {
+export function directory() {
   const db = getCloudflareContext().env.DB;
   if (!db) throw new Error("Member database unavailable");
   return db;
@@ -28,9 +29,9 @@ export async function registerMember(subject:string, provider:string, name:strin
     .bind(subject,provider,name.slice(0,100)).run();
 }
 export async function listMembers(query:string,page:number) {
-  const records=await directory().prepare(`SELECT * FROM infl_members
-    WHERE instr(lower(display_name),lower(?))>0 OR provider=?
-    ORDER BY last_login_at DESC,subject LIMIT 31 OFFSET ?`).bind(query,query,(page-1)*30).all<Member>();
+  const records=await directory().prepare(`SELECT m.*,p.role,p.status FROM infl_members m LEFT JOIN infl_member_profiles p ON p.subject=m.subject
+    WHERE instr(lower(m.display_name),lower(?))>0 OR m.provider=?
+    ORDER BY m.last_login_at DESC,m.subject LIMIT 31 OFFSET ?`).bind(query,query,(page-1)*30).all<Member>();
   return records.results;
 }
 export async function updateMemberNote(subject:string,note:string,version:number) {

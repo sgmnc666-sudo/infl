@@ -10,14 +10,14 @@ export const metadata: Metadata = {title: "회원가입 · 로그인 | 인플"};
 export const dynamic = "force-dynamic";
 
 function returnPath(value?: string | string[]) {
-  if (typeof value !== "string") return "/";
+  if (typeof value !== "string") return "/onboarding";
   try {
     const origin = process.env.NEXTAUTH_URL || "http://localhost:3000";
     const url = new URL(value, origin);
-    if (url.origin !== new URL(origin).origin || url.pathname.startsWith("//") || url.pathname.startsWith("/login") || url.pathname.startsWith("/signup") || url.pathname.startsWith("/api/auth")) return "/";
+    if (url.origin !== new URL(origin).origin || url.pathname.startsWith("//") || url.pathname.startsWith("/login") || url.pathname.startsWith("/signup") || url.pathname.startsWith("/api/auth")) return "/onboarding";
     return url.pathname + url.search + url.hash;
   } catch {
-    return "/";
+    return "/onboarding";
   }
 }
 

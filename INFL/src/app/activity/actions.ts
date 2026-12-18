@@ -1,7 +1,8 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { database, requireMember } from '@/lib/data';
+import { database } from '@/lib/data';
+import { requireCreator, requireOperator } from '@/lib/member-access';
 import { allowedChannel } from '@/lib/channel-validation';
 import { campaigns } from '@/lib/campaigns';
 
@@ -9,9 +10,10 @@ export async function apply(campaignId: string, form: FormData) {
   const campaign = campaigns.find(c => c.id === campaignId);
   if (!campaign) redirect('/');
   const path = '/apply/' + campaignId;
-  const user = await requireMember(path);
+  const user = await requireCreator(path);
   const nickname = String(form.get('nickname') ?? '').trim();
-  const channel = allowedChannel(form.get('channel'), campaign.channel);
+  const registeredChannel = campaign.channel==='인스타그램'?user.profile.instagram:user.profile.blog;
+  const channel = allowedChannel(registeredChannel, campaign.channel);
   if (!nickname || nickname.length > 40 || !channel || form.get('consent') !== 'on') redirect(path + '?message=invalid');
   const db = database();
   if (!db) redirect(path + '?message=unavailable');
@@ -31,7 +33,7 @@ export async function apply(campaignId: string, form: FormData) {
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function memberAction(form: FormData) {
-  const user = await requireMember('/activity');
+  const user = await requireCreator('/activity');
   const db = database();
   if (!db) redirect('/activity?message=unavailable');
   const id = String(form.get('id'));
@@ -68,7 +70,7 @@ const transitions = {
   approve: ['submitted','complete'], revise: ['submitted','revision'],
 } as const;
 export async function operatorAction(form: FormData) {
-  const user = await requireMember('/manage');
+  const user = await requireOperator('/manage');
   const db = database();
   if (!db) redirect('/manage?message=unavailable');
   const id = String(form.get('id'));

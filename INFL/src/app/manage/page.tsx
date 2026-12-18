@@ -3,7 +3,8 @@ import {isMemberAdmin} from "@/lib/member-directory";
 import { developmentPreview } from "@/lib/development";
 import DevelopmentPanel from "@/components/DevelopmentPanel";
 import { campaigns } from '@/lib/campaigns';
-import { database, requireMember, readData, labels, koreanDate, type Entry } from '@/lib/data';
+import { database, readData, labels, koreanDate, type Entry } from '@/lib/data';
+import { requireOperator } from '@/lib/member-access';
 import { operatorAction } from '../activity/actions';
 import { messages } from '@/lib/data';
 import ManageCardHeader from './ManageCardHeader';
@@ -15,7 +16,7 @@ const task = {
 } as const;
 export default async function Manage({searchParams}:{searchParams:Promise<{message?:string}>}) {
   if (developmentPreview) return <><Link className="manage-action mb-4" href="/manage/members">회원 관리</Link><DevelopmentPanel view="manage"/></>;
-  const user=await requireMember('/manage');
+  const user=await requireOperator('/manage');
   const db=database();
   const owned=db&&await readData(()=>db`SELECT c.id,c.capacity FROM infl_campaigns c JOIN infl_operators o ON o.campaign_id=c.id WHERE o.subject=${user.id} ORDER BY c.id`);
   const entries=owned?.length && db ? await readData(()=>db`SELECT a.id,a.campaign_id,a.nickname,a.channel_url,a.status,a.visit_at,a.review_url,a.review_note,a.created_at
@@ -23,7 +24,7 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
     WHERE o.subject=${user.id} ORDER BY a.created_at DESC`) as Entry[]|null : [];
   const message = (await searchParams).message;
   return <>
-    {isMemberAdmin(user.id) && <Link className="manage-action mb-4" href="/manage/members">회원 관리</Link>}
+    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link></div>}
     {message && Object.hasOwn(messages, message) && <p role="status" className="manage-notice">{messages[message]}</p>}
     {!owned||!entries?<p className="member-card">지금은 운영 정보를 불러올 수 없어요.</p>:
       !owned.length?<p className="member-card">담당자로 등록된 캠페인이 없어요.</p>:

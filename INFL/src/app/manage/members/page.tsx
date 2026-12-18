@@ -22,6 +22,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   const link=(p:number)=>"/manage/members?"+new URLSearchParams({q,page:String(p)});
   return <section aria-label="회원 관리">
     <h2 className="mb-3 text-xl font-bold">회원 관리</h2>
+    {!developmentPreview&&<Link className="manage-action mb-4" href="/manage/businesses">사업자 승인 대기</Link>}
     {developmentPreview && <p className="manage-notice">개발 미리보기 · 예시 회원만 표시합니다.</p>}
     <form className="flex flex-wrap gap-2 mb-4" action="/manage/members">
       <input className="rounded-lg border px-3 py-2" aria-label="회원 검색" maxLength={100} name="q" defaultValue={q} placeholder="닉네임 또는 로그인 제공자"/>
@@ -31,6 +32,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
     {!rows.length && <p className="member-card">표시할 회원이 없어요.</p>}
     {rows.slice(0,30).map(row=><article key={row.subject} className="member-card">
       <h3 className="font-bold text-lg">{row.display_name}</h3>
+      <p>{row.role==='creator'?'인플루언서':row.role==='business'?'사업자':'유형 미등록'} · {row.status==='active'?'등록 완료':row.status==='pending'?'승인 대기':row.status==='approved'?'승인 완료':row.status==='rejected'?'반려':'-'}</p>
       <p>{row.provider} · 등록일 {row.joined_at.slice(0,10)} · 최근 로그인 {row.last_login_at.slice(0,10)} (UTC)</p>
       {!developmentPreview && <form className="member-form" action={saveNote}>
         <input type="hidden" name="subject" value={row.subject}/><input type="hidden" name="revision" value={row.note_version}/>

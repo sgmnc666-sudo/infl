@@ -2,17 +2,17 @@ import { developmentPreview } from "@/lib/development";
 import DevelopmentPanel from "@/components/DevelopmentPanel";
 import Link from 'next/link';
 import { campaigns } from '@/lib/campaigns';
-import { database, requireMember, readData, labels, koreanDate, type Entry } from '@/lib/data';
+import { database, readData, labels, koreanDate, type Entry } from '@/lib/data';
+import { requireCreator } from '@/lib/member-access';
 import { memberAction } from './actions';
 import { Panel } from './Panel';
 
 export const dynamic='force-dynamic';
 export default async function Activity({searchParams}:{searchParams:Promise<{message?:string}>}) {
   if (developmentPreview) return <DevelopmentPanel view="activity"/>;
-  const user=await requireMember('/activity');
+  const user=await requireCreator('/activity');
   const db=database();
   const records=db && await readData(()=>db`SELECT id,campaign_id,status,created_at,review_note,review_url,visit_at FROM infl_applications WHERE subject=${user.id} ORDER BY created_at DESC`) as Entry[]|null;
-  const operators=db && await readData(()=>db`SELECT 1 FROM infl_operators WHERE subject=${user.id} LIMIT 1`);
   return <Panel title="내 활동" message={(await searchParams).message}>
     <h2>내 신청 내역</h2>
     {records===null?<p className="member-card">지금은 신청 내역을 불러올 수 없어요. 잠시 후 다시 확인해 주세요.</p>:
@@ -30,7 +30,7 @@ export default async function Activity({searchParams}:{searchParams:Promise<{mes
         </article>;
       })}
     <details><summary>내 계정 정보</summary><p>{user.name||'회원'} · 계정 ID <code>{user.id}</code></p></details>
-    {!!operators?.length&&<p><Link className="member-link" href="/manage">담당 캠페인 관리</Link></p>}
+    <p><Link className="member-link" href="/onboarding">회원 정보</Link></p>
     <p><Link className="member-link" href="/logout">로그아웃</Link></p>
   </Panel>;
 }
