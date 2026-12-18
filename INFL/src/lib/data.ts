@@ -27,15 +27,6 @@ export function database() {
 export async function readData<T>(load: () => Promise<T>) {
   try { return await load(); } catch { return null; }
 }
-export function allowedChannel(value: FormDataEntryValue | null) {
-  if (typeof value !== 'string' || value.length > 2048) return null;
-  try {
-    const url = new URL(value.trim());
-    const hosts = ['www.instagram.com','instagram.com','blog.naver.com','m.blog.naver.com'];
-    return url.protocol === 'https:' && !url.port && !url.username && !url.password &&
-      hosts.includes(url.hostname) && url.pathname.split('/').some(Boolean) ? url.href : null;
-  } catch { return null; }
-}
 export const messages: Record<string,string> = {
   sent:'신청서를 접수했어요.', duplicate:'이미 신청한 캠페인이에요.',
   closed:'이 캠페인은 현재 신청을 받지 않아요.', invalid:'입력 내용을 다시 확인해 주세요.',

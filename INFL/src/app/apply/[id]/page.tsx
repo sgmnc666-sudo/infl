@@ -27,8 +27,8 @@ export default async function ApplyPage({params,searchParams}:{params:Promise<{i
       <><p className="campaign-note">{koreanDate(item.closes_at)} 마감</p>
       <form action={apply.bind(null,id)} className="campaign-form">
         <label>활동 닉네임<input required maxLength={40} name="nickname" autoComplete="nickname" defaultValue={user.name?.slice(0,40)??''}/></label>
-        <label>활동 채널 주소<input type="url" inputMode="url" required name="channel" placeholder="https://blog.naver.com/내블로그" /></label>
-        <p className="campaign-note">인스타그램 또는 네이버 블로그 주소를 입력해 주세요.</p>
+        <label>활동 채널 주소<input type="url" inputMode="url" required name="channel" placeholder={campaign.channel==='인스타그램'?'https://www.instagram.com/내계정':'https://blog.naver.com/내블로그'} /></label>
+        <p className="campaign-note">{campaign.channel==='인스타그램'?'인스타그램':'네이버 블로그'} 주소를 입력해 주세요.</p>
         <label className="campaign-consent"><input type="checkbox" required name="consent"/>신청자 선정을 위해 이 캠페인 담당자가 닉네임과 활동 채널 주소를 확인하는 데 동의해요.</label>
         <button type="submit">체험 신청하기</button>
       </form></>}

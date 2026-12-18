@@ -1,15 +1,17 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { allowedChannel, database, requireMember } from '@/lib/data';
+import { database, requireMember } from '@/lib/data';
+import { allowedChannel } from '@/lib/channel-validation';
 import { campaigns } from '@/lib/campaigns';
 
 export async function apply(campaignId: string, form: FormData) {
-  if (!campaigns.some(c => c.id === campaignId)) redirect('/');
+  const campaign = campaigns.find(c => c.id === campaignId);
+  if (!campaign) redirect('/');
   const path = '/apply/' + campaignId;
   const user = await requireMember(path);
   const nickname = String(form.get('nickname') ?? '').trim();
-  const channel = allowedChannel(form.get('channel'));
+  const channel = allowedChannel(form.get('channel'), campaign.channel);
   if (!nickname || nickname.length > 40 || !channel || form.get('consent') !== 'on') redirect(path + '?message=invalid');
   const db = database();
   if (!db) redirect(path + '?message=unavailable');
@@ -46,11 +48,14 @@ export async function memberAction(form: FormData) {
         if (result.length) message='updated';
       }
     } else if (form.get('intent') === 'review') {
-      const review = allowedChannel(form.get('review'));
+      const rows = await db`SELECT campaign_id FROM infl_applications
+        WHERE id=${id} AND subject=${user.id} AND status IN ('visited','revision')`;
+      const campaign = campaigns.find(c => c.id === rows[0]?.campaign_id);
+      const review = allowedChannel(form.get('review'), campaign?.channel ?? '');
       if (!review) message='invalid';
       else {
         const result=await db`UPDATE infl_applications SET review_url=${review},review_note=NULL,status='submitted'
-          WHERE id=${id} AND subject=${user.id} AND status IN ('visited','revision') RETURNING id`;
+          WHERE id=${id} AND subject=${user.id} AND campaign_id=${campaign?.id ?? ''} AND status IN ('visited','revision') RETURNING id`;
         if (result.length) message='updated';
       }
     }

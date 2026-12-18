@@ -25,7 +25,7 @@ export default async function Activity({searchParams}:{searchParams:Promise<{mes
           {row.visit_at&&<p>{row.status==='requested'?'희망 방문 일시':'방문 일시'} · {koreanDate(row.visit_at)}</p>}
           {row.status==='selected'&&<form action={memberAction} className="member-form"><input type="hidden" name="id" value={row.id}/><input type="hidden" name="intent" value="reserve"/><label>희망 방문 일시 (한국 시간)<input type="datetime-local" required name="visit"/></label><button>일정 확인 요청</button></form>}
           {row.review_note&&<p>보완 요청 · {row.review_note}</p>}
-          {(row.status==='visited'||row.status==='revision')&&<form action={memberAction} className="member-form"><input type="hidden" name="id" value={row.id}/><input type="hidden" name="intent" value="review"/><label>인스타그램 또는 네이버 블로그 리뷰 주소<input type="url" name="review" required defaultValue={row.review_url??''}/></label><button>리뷰 링크 제출</button></form>}
+          {(row.status==='visited'||row.status==='revision')&&<form action={memberAction} className="member-form"><input type="hidden" name="id" value={row.id}/><input type="hidden" name="intent" value="review"/><label>{campaign?.channel==='인스타그램'?'인스타그램':'네이버 블로그'} 리뷰 주소<input type="url" name="review" required defaultValue={row.review_url??''}/></label><button>리뷰 링크 제출</button></form>}
           {row.review_url&&<a className="member-link" href={row.review_url} target="_blank" rel="noreferrer">제출한 리뷰 열기</a>}
         </article>;
       })}
