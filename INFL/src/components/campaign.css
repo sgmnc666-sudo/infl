@@ -24,7 +24,7 @@
 .campaign-status:not(:empty) { padding: 12px; margin: 12px 0; background: #f6f1fa; border-radius: 8px; color: #56336f; }
 .campaign-form { display: grid; gap: 14px; margin-top: 20px; }
 .campaign-form label { display: grid; gap: 7px; font-size: .94rem; font-weight: 650; }
-.campaign-form input:not([type=checkbox]) { width: 100%; min-width: 0; border: 1px solid #cfc9d4; border-radius: 10px; padding: 11px 13px; font-size: 1rem; }
+.campaign-form input:not([type=checkbox]), .campaign-form textarea, .campaign-form select { width: 100%; min-width: 0; border: 1px solid #cfc9d4; border-radius: 10px; padding: 11px 13px; font-size: 1rem; }
 .campaign-form .campaign-consent { display: flex; align-items: baseline; gap: 8px; font-weight: 400; }
 .campaign-form input { accent-color: var(--campaign-purple); }
 .campaign-form button, .campaign-cta, .discover .campaign-dialog-action .apply { display: block; width: 100%; border-radius: 10px; background: var(--campaign-purple); color: white; text-align: center; padding: 13px; font-size: 1rem; font-weight: 700; }

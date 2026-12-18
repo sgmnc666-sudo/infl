@@ -7,6 +7,7 @@ import { database, readData, koreanDate, messages } from '@/lib/data';
 import CampaignApplication from "@/components/CampaignApplication";
 import { requireCreator } from '@/lib/member-access';
 import { publicCampaign } from '@/lib/campaign-catalog';
+import { localVisitInput,MAX_COMPANIONS } from '@/lib/application-validation';
 import { apply } from '@/app/activity/actions';
 
 export const dynamic='force-dynamic';
@@ -38,7 +39,13 @@ export default async function ApplyPage({params,searchParams}:{params:Promise<{i
         <label>활동 닉네임<input required maxLength={40} name="nickname" autoComplete="nickname" defaultValue={user.name?.slice(0,40)??''}/></label>
         <label>활동 채널 주소<input type="url" readOnly value={registeredChannel} /></label>
         <p className="campaign-note">등록한 {campaign.channel==='인스타그램'?'인스타그램':'네이버 블로그'} 주소입니다.</p>
-        <label className="campaign-consent"><input type="checkbox" required name="consent"/>신청자 선정을 위해 이 캠페인 담당자가 닉네임과 활동 채널 주소를 확인하는 데 동의해요.</label>
+        <label>지원 동기 (50~300자)<textarea name="motivation" required minLength={50} maxLength={300} rows={4}/></label>
+        <label>콘텐츠 제작 계획 (50~500자)<textarea name="content_plan" required minLength={50} maxLength={500} rows={5} placeholder={campaign.channel==='인스타그램'?'촬영 콘셉트, 게시물·릴스 콘텐츠 계획':'방문 후기 및 블로그 콘텐츠 구성 계획'}/></label>
+        <label>방문 희망 일시 1순위 (한국 시간)<input type="datetime-local" name="visit1" required min={localVisitInput(campaign.visitStartsAt)||undefined} max={localVisitInput(campaign.visitEndsAt)||undefined}/></label>
+        <label>방문 희망 일시 2순위 (선택)<input type="datetime-local" name="visit2" min={localVisitInput(campaign.visitStartsAt)||undefined} max={localVisitInput(campaign.visitEndsAt)||undefined}/></label>
+        <label>방문 희망 일시 3순위 (선택)<input type="datetime-local" name="visit3" min={localVisitInput(campaign.visitStartsAt)||undefined} max={localVisitInput(campaign.visitEndsAt)||undefined}/></label>
+        <label>동반 인원 (본인 제외)<select name="companions" defaultValue="0">{Array.from({length:MAX_COMPANIONS+1},(_,n)=><option value={n} key={n}>{n}명</option>)}</select></label>
+        <label className="campaign-consent"><input type="checkbox" required name="consent"/>신청자 선정을 위해 이 캠페인 담당자가 닉네임, 채널 주소 및 지원서 내용을 확인하는 데 동의해요.</label>
         <button type="submit">체험 신청하기</button>
       </form></>}
   </CampaignApplication>;

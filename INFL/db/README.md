@@ -18,3 +18,7 @@ Sites의 D1 바인딩 DB와 drizzle/ 마이그레이션이 회원 디렉터리�
 ## 사업자 캠페인 등록
 
 PostgreSQL에 `db/migrations/0001_campaign_details.sql`을 추가 적용해야 합니다. 기존 수동 등록 캠페인과 모집 데이터는 보존합니다. 상세 적용 방법은 [캠페인 개발 일지](../docs/CAMPAIGN-MANAGEMENT-IMPLEMENTATION.md)를 참고하세요.
+
+## 지원서 및 선정·방문 일정
+
+`db/migrations/0002_application_workflow.sql`은 신규 신청서 컬럼 및 선정 잠금 함수를 추가합니다. 0001 이후 한 번 실행하세요. 테스트 DB에서 `db/tests/application_workflow.sql`로 기능을 검증하고 [3단계 개발 일지](../docs/APPLICATION-WORKFLOW-IMPLEMENTATION.md)를 참고하세요.

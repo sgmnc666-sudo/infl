@@ -21,3 +21,10 @@
 .member-shell details{margin-top:18px}.member-shell summary{cursor:pointer;color:var(--accent)}
 .member-shell code{overflow-wrap:anywhere}.member-shell a.member-link{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.member-shell{padding-top:20px}.member-form button{width:100%}.member-head img{width:66px;height:66px}}
+.activity-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 20px}
+.activity-filters a{font-size:14px;border:1px solid var(--stroke);border-radius:20px;padding:7px 12px;color:inherit;background:#fff}
+.activity-filters a[aria-current="page"]{color:#fff;background:var(--accent);border-color:var(--accent)}
+.activity-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0;gap:4px;margin:16px 0}
+.activity-steps li{font-size:12px;text-align:center;color:#68616d;border-top:4px solid var(--stroke);padding-top:7px;overflow-wrap:anywhere}
+.activity-steps li.done{border-color:var(--accent);color:var(--accent);font-weight:700}
+.activity-steps li[aria-current="step"]{color:#29252d;font-weight:800}

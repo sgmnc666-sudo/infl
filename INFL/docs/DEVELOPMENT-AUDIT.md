@@ -6,7 +6,7 @@
 |---|---|---|
 | 회원·로그인 | NextAuth JWT 및 공급자 4종 설정, D1 회원 등록 코드 존재 | 역할별 가입·사업자 승인 코드 추가. 실제 OAuth, DB 바인딩 검증 필요 |
 | 캠페인 탐색 | 예시 캠페인 및 탐색 UI 존재 | DB 기반 등록·수정·관리자 심사 및 공개 기간 제어 코드 추가. 플레이스 분리 및 실 DB 검증 필요 |
-| 신청·선정 | PostgreSQL 중복 제약, 선정 정원 잠금, 상태 관리 코드 존재 | 채널별 URL 검증 추가. 지원서, 방문 일자 범위 및 미선정 처리 필요 |
+| 신청·선정 | PostgreSQL 중복 제약, 선정 정원 잠금, 상태 관리 코드 존재 | 채널별 URL 검증 추가. 지원서, 방문일 범위, 선정 마감 및 미선정 처리 코드 추가. 실제 DB 테스트 필요 |
 | 후기 | URL 제출·검수·보완 코드 존재 | 채널별 URL 검증 추가. 이미지/영수증 제출 및 중복 검수 필요 |
 | 사업자/관리자 | 담당 캠페인 권한 검사, 회원 조회·메모 코드 존재 | 사업자 승인과 역할 검증 코드 추가. 캠페인 승인 코드 추가. 정지 정책 및 실 DB 검증 필요 |
 | 포인트·출금 | 원본에서 거래원장 구현 확인 불가 | 원장, 추천 보상, 출금과 반려 복구 구현 필요 |
@@ -22,3 +22,5 @@
 - 1단계 상세 변경: [MEMBER-ROLE-IMPLEMENTATION.md](MEMBER-ROLE-IMPLEMENTATION.md)
 
 - 2단계 상세 변경: [CAMPAIGN-MANAGEMENT-IMPLEMENTATION.md](CAMPAIGN-MANAGEMENT-IMPLEMENTATION.md)
+
+- 3단계 상세 변경: [APPLICATION-WORKFLOW-IMPLEMENTATION.md](APPLICATION-WORKFLOW-IMPLEMENTATION.md)
