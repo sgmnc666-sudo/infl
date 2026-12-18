@@ -28,3 +28,6 @@
 .activity-steps li{font-size:12px;text-align:center;color:#68616d;border-top:4px solid var(--stroke);padding-top:7px;overflow-wrap:anywhere}
 .activity-steps li.done{border-color:var(--accent);color:var(--accent);font-weight:700}
 .activity-steps li[aria-current="step"]{color:#29252d;font-weight:800}
+.review-evidence{margin:12px 0;max-width:320px}
+.review-evidence img{display:block;width:auto;max-width:100%;max-height:340px;object-fit:contain;border:1px solid var(--stroke);border-radius:10px;background:#f8f6fa}
+.review-evidence figcaption a{font-size:13px;color:var(--accent);text-decoration:underline}

@@ -70,21 +70,10 @@ export async function memberAction(form:FormData) {
         AND NOT EXISTS(SELECT 1 FROM infl_campaign_details d WHERE d.campaign_id=a.campaign_id AND d.visit_ends_at<=now())
         RETURNING a.id`;
       if(result.length)message='cancelled';
-    }else if(form.get('intent')==='review'){
-      const rows=await db`SELECT campaign_id FROM infl_applications WHERE id=${id} AND subject=${user.id} AND status IN ('visited','revision')`;
-      const campaign=rows[0]?(await publicCampaign(String(rows[0].campaign_id)))?.campaign:undefined;
-      const review=allowedChannel(form.get('review'),campaign?.channel??'');
-      if(!review)message='invalid';
-      else{
-        const result=await db`UPDATE infl_applications SET review_url=${review},review_note=NULL,status='submitted'
-          WHERE id=${id} AND subject=${user.id} AND campaign_id=${campaign?.id??''} AND status IN ('visited','revision') RETURNING id`;
-        if(result.length)message='updated';
-      }
     }
   }catch{message='unavailable';}
   redirect('/activity?message='+message);
 }
-const transitions={approve:['submitted','complete'],revise:['submitted','revision']} as const;
 
 export async function operatorAction(form:FormData){
   const user=await requireOperator('/manage');
@@ -119,16 +108,6 @@ export async function operatorAction(form:FormData){
           AND (${intent}<>'visit' OR a.visit_at<=now())
           AND (${intent}='visit' OR NOT EXISTS(SELECT 1 FROM infl_campaign_details d WHERE d.campaign_id=a.campaign_id
             AND (d.review_status<>'approved' OR d.visit_ends_at<=now() OR (${intent}='confirm' AND (a.visit_at<d.visit_starts_at OR a.visit_at>d.visit_ends_at)))))
-          AND EXISTS(SELECT 1 FROM infl_operators o WHERE o.subject=${user.id} AND o.campaign_id=a.campaign_id) RETURNING a.id`;
-        if(result.length)message='updated';
-      }
-    }else if(Object.hasOwn(transitions,intent)){
-      const [before,after]=transitions[intent as keyof typeof transitions];
-      const note=intent==='revise'?String(form.get('note')??'').trim():'';
-      if(intent==='revise'&&(!note||note.length>300))message='invalid';
-      else{
-        const result=await db`UPDATE infl_applications a SET status=${after},review_note=${note||null}
-          WHERE a.id=${id} AND a.status=${before}
           AND EXISTS(SELECT 1 FROM infl_operators o WHERE o.subject=${user.id} AND o.campaign_id=a.campaign_id) RETURNING a.id`;
         if(result.length)message='updated';
       }

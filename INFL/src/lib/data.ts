@@ -15,6 +15,7 @@ export type Entry = {
   review_note: string | null; created_at: string;
   motivation:string|null; content_plan:string|null; visit_preferences:string[]; companions:number;
   visit_note:string|null; selected_at:string|null;
+  review_revision:number; review_resubmit_due_at:string|null; review_has_image:boolean; review_legacy:boolean; review_duplicate:boolean;
 };
 export async function requireMember(path: string) {
   const loginUrl = '/login?callbackUrl=' + encodeURIComponent(path);
@@ -37,6 +38,12 @@ export const messages: Record<string,string> = {
   updated:'저장했어요.',
   finalized:'선정을 마감하고 남은 신청자를 미선정 처리했어요.',
   cancelled:'신청을 취소했어요.',
+  review_sent:'후기를 제출했어요. 검수 결과를 기다려 주세요.',
+  review_invalid:'채널별 게시물 링크, 캡처 파일과 체크리스트를 확인해 주세요.',
+  review_closed:'후기 제출 기한이 지났어요.',
+  review_approved:'후기 검수를 완료했어요.',
+  review_revision:'보완 요청을 보냈어요. 7일 이내 재제출할 수 있어요.',
+  review_changed:'이미 처리되었거나 제출본이 변경되었어요. 중복 의심 후기는 관리자 확인이 필요합니다.',
 };
 export function koreanDate(value: string) {
   return new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', dateStyle:'medium', timeStyle:'short' }).format(new Date(value));

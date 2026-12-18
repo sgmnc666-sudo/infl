@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "@/components/discovery.css";
 import "@/components/campaign.css";
 import "./manage.css";
+import "@/app/activity/panel.css";
 
 export default function ManageLayout({children}: {children: ReactNode}) {
   return <div className="campaign-page manage-page">

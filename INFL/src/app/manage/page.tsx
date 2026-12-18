@@ -7,13 +7,15 @@ import { database, readData, labels, koreanDate, type Entry } from '@/lib/data';
 import { requireOperator } from '@/lib/member-access';
 import { isOccupied } from '@/lib/application-validation';
 import { operatorAction } from '../activity/actions';
+import {reviewDecision} from './reviews/actions';
+import ReviewEvidence from '@/components/ReviewEvidence';
 import { messages } from '@/lib/data';
 import ManageCardHeader from './ManageCardHeader';
 
 export const dynamic='force-dynamic';
 const task = {
   pending:['select','참여자 선정'], requested:['confirm','예약 확정'],
-  confirmed:['visit','방문 완료 확인'], submitted:['approve','리뷰 승인'],
+  confirmed:['visit','방문 완료 확인'],
 } as const;
 export default async function Manage({searchParams}:{searchParams:Promise<{message?:string}>}) {
   if (developmentPreview) return <><Link className="manage-action mb-4" href="/manage/members">회원 관리</Link><DevelopmentPanel view="manage"/></>;
@@ -23,13 +25,17 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
     d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at
     FROM infl_campaigns c JOIN infl_operators o ON o.campaign_id=c.id LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
     WHERE o.subject=${user.id} ORDER BY c.id`);
-  const entries=owned?.length && db ? await readData(()=>db`SELECT a.id,a.campaign_id,a.nickname,a.channel_url,a.status,a.visit_at,a.review_url,a.review_note,a.created_at,a.motivation,a.content_plan,a.visit_preferences,a.companions,a.visit_note,a.selected_at
+  const entries=owned?.length && db ? await readData(()=>db`SELECT a.id,a.campaign_id,a.nickname,a.channel_url,a.status,a.visit_at,a.review_url,a.review_note,a.created_at,a.motivation,a.content_plan,a.visit_preferences,a.companions,a.visit_note,a.selected_at,a.review_revision,a.review_resubmit_due_at,
+    COALESCE(r.image_sha256 IS NOT NULL,false) AS review_has_image,COALESCE(r.legacy,false) AS review_legacy,
+    EXISTS(SELECT 1 FROM infl_review_submissions x WHERE x.application_id<>a.id AND
+      ((r.post_key IS NOT NULL AND x.post_key=r.post_key) OR (r.image_sha256 IS NOT NULL AND x.image_sha256=r.image_sha256))) AS review_duplicate
     FROM infl_applications a JOIN infl_operators o ON o.campaign_id=a.campaign_id
+    LEFT JOIN infl_review_submissions r ON r.application_id=a.id AND r.revision=a.review_revision
     WHERE o.subject=${user.id} ORDER BY a.created_at DESC`) as Entry[]|null : [];
   const message = (await searchParams).message;
   return <>
     {!isMemberAdmin(user.id)&&<p className="mb-4"><Link className="manage-action" href="/manage/campaigns">내 캠페인 등록·수정</Link></p>}
-    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link></div>}
+    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link><Link className="manage-action" href="/manage/reviews">후기 검수</Link></div>}
     {message && Object.hasOwn(messages, message) && <p role="status" className="manage-notice">{messages[message]}</p>}
     {!owned||!entries?<p className="member-card">지금은 운영 정보를 불러올 수 없어요.</p>:
       !owned.length?<p className="member-card">담당자로 등록된 캠페인이 없어요.</p>:
@@ -52,9 +58,18 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
               {row.visit_at&&<p>방문 일정 · {koreanDate(row.visit_at)}</p>}
               {row.review_url&&<a className="member-link" href={row.review_url} target="_blank" rel="noreferrer">리뷰 확인</a>}
               {row.review_note&&<p>보완 사유 · {row.review_note}</p>}
+              {row.review_has_image&&<ReviewEvidence id={row.id} revision={row.review_revision} hasImage={row.review_has_image}/>}
+              {row.review_legacy&&<p>기존 후기 기록 · 체크리스트 및 중복 검증 미확인</p>}
+              {row.review_duplicate&&<p className="manage-notice">중복 의심 후기 · 승인하려면 관리자 확인이 필요해요.</p>}
               {next&&(row.status!=='pending'||canSelect)&&<form action={operatorAction} className="member-form"><input type="hidden" name="id" value={row.id}/><input type="hidden" name="expected_visit" value={expected}/><button name="intent" value={next[0]}>{next[1]}</button></form>}
               {row.status==='requested'&&<form action={operatorAction} className="member-form"><input type="hidden" name="id" value={row.id}/><input type="hidden" name="expected_visit" value={expected}/><label>일정 변경 사유<input name="note" required maxLength={300}/></label><button name="intent" value="reschedule">다른 일정 요청</button></form>}
-              {row.status==='submitted'&&<form action={operatorAction} className="member-form"><input type="hidden" name="id" value={row.id}/><label>리뷰 보완 사유<input required maxLength={300} name="note"/></label><button name="intent" value="revise">보완 요청 보내기</button></form>}
+              {row.status==='submitted'&&row.review_revision>0&&<form action={reviewDecision} className="member-form">
+                <input type="hidden" name="id" value={row.id}/><input type="hidden" name="revision" value={row.review_revision}/>
+                <label>리뷰 보완 사유 (보완 요청 시 필수)<textarea maxLength={300} name="reason"/></label>
+                <div className="flex flex-wrap gap-2">{!row.review_duplicate&&<button name="decision" value="approve">후기 승인</button>}<button name="decision" value="revise">보완 요청</button></div>
+              </form>}
+              {row.status==='submitted'&&row.review_revision===0&&<p>기존 제출 기록을 확인할 수 없어요. 운영자에게 문의해 주세요.</p>}
+
             </details>;
           })}
         </section>;
