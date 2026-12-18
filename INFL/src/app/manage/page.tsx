@@ -11,15 +11,19 @@ import {reviewDecision} from './reviews/actions';
 import ReviewEvidence from '@/components/ReviewEvidence';
 import { messages } from '@/lib/data';
 import ManageCardHeader from './ManageCardHeader';
+import AdminDashboard from './AdminDashboard';
+import {dashboardData} from '@/lib/admin-dashboard';
 
 export const dynamic='force-dynamic';
 const task = {
   pending:['select','참여자 선정'], requested:['confirm','예약 확정'],
   confirmed:['visit','방문 완료 확인'],
 } as const;
-export default async function Manage({searchParams}:{searchParams:Promise<{message?:string}>}) {
-  if (developmentPreview) return <><Link className="manage-action mb-4" href="/manage/members">회원 관리</Link><DevelopmentPanel view="manage"/></>;
+export default async function Manage({searchParams}:{searchParams:Promise<{message?:string;view?:string}>}) {
+  if (developmentPreview) return <><AdminDashboard preview/><Link className="manage-action mb-4" href="/manage/members">예시 회원 관리</Link><DevelopmentPanel view="manage"/></>;
   const user=await requireOperator('/manage');
+  const params=await searchParams;
+  if(isMemberAdmin(user.id)&&params.view!=='assigned'&&!params.message)return <AdminDashboard data={await dashboardData()}/>;
   const db=database();
   const owned=db&&await readData(()=>db`SELECT c.id,c.capacity,c.closes_at,c.selection_finalized_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,d.category,d.channel,d.benefit,
     d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at
@@ -32,10 +36,10 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
     FROM infl_applications a JOIN infl_operators o ON o.campaign_id=a.campaign_id
     LEFT JOIN infl_review_submissions r ON r.application_id=a.id AND r.revision=a.review_revision
     WHERE o.subject=${user.id} ORDER BY a.created_at DESC`) as Entry[]|null : [];
-  const message = (await searchParams).message;
+  const message = params.message;
   return <>
     {!isMemberAdmin(user.id)&&<p className="mb-4"><Link className="manage-action" href="/manage/campaigns">내 캠페인 등록·수정</Link></p>}
-    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link><Link className="manage-action" href="/manage/reviews">후기 검수</Link><Link className="manage-action" href="/manage/points">포인트 관리</Link><Link className="manage-action" href="/manage/withdrawals">출금 관리</Link></div>}
+    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action secondary" href="/manage">통합 대시보드</Link><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link><Link className="manage-action" href="/manage/reviews">후기 검수</Link><Link className="manage-action" href="/manage/points">포인트 관리</Link><Link className="manage-action" href="/manage/withdrawals">출금 관리</Link></div>}
     {message && Object.hasOwn(messages, message) && <p role="status" className="manage-notice">{messages[message]}</p>}
     {!owned||!entries?<p className="member-card">지금은 운영 정보를 불러올 수 없어요.</p>:
       !owned.length?<p className="member-card">담당자로 등록된 캠페인이 없어요.</p>:

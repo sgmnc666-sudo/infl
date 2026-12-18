@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {metric,metricLabel,aggregate,safeFilter,safePage,applicationStatuses,campaignFilters} from '../src/lib/dashboard-metrics.ts';
+test('zero is not unavailable',()=>{assert.equal(metricLabel(0,'건'),'0건');assert.equal(metricLabel(null,'건'),'—');});
+test('large point totals keep exact digits',()=>{assert.equal(metricLabel('900719925474099312345','P'),'900,719,925,474,099,312,345P');});
+test('negative net wallet balance remains negative',()=>{assert.equal(metricLabel('-1234','P'),'-1,234P');});
+test('invalid or unsafe numeric values are unavailable',()=>{for(const v of [NaN,Infinity,1.5,Number.MAX_SAFE_INTEGER+1,'1.0','1e9','abc','',undefined,null,true,{}])assert.equal(metric(v),null);});
+test('normalize integer driver results',()=>{assert.equal(metric(5), '5');assert.equal(metric(7n),'7');assert.equal(metric('0009'),'9');});
+test('aggregate rejects partially invalid data',()=>{assert.equal(aggregate({a:'1'},['a','b']),null);assert.equal(aggregate(undefined,['a']),null);assert.equal(aggregate({a:1,b:null},['a','b']),null);});
+test('aggregate preserves precise values and only requested keys',()=>{assert.deepEqual(aggregate({a:0,b:'12345678901234567890',extra:'secret'},['a','b']),{a:'0',b:'12345678901234567890'});});
+test('status filters reject malformed input',()=>{for(const x of [undefined,[],['pending'],'x','pending OR 1=1'])assert.equal(safeFilter(x,applicationStatuses,'all'),'all');assert.equal(safeFilter('pending',applicationStatuses,'all'),'pending');});
+test('campaign filters distinguish approved and open',()=>{assert.equal(safeFilter('approved',campaignFilters,'all'),'approved');assert.equal(safeFilter('open',campaignFilters,'all'),'open');});
+test('pagination validates input and caps offset',()=>{for(const x of [undefined,'','0','-1','1.5','2e5','2abc','9999999',['1']])assert.equal(safePage(x),1);assert.equal(safePage('2'),2);assert.equal(safePage('999999'),100000);});
