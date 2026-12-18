@@ -32,3 +32,5 @@
 - 6단계 상세 변경: [WITHDRAWAL-IMPLEMENTATION.md](WITHDRAWAL-IMPLEMENTATION.md) — 신청·즉시 차감·암호화 계좌·승인/반려·환급·수동 입금 기록 코드 추가. 기본 비활성, 실제 입금/DB 통합 검증 필요.
 
 - 7단계 상세 변경: [ADMIN-DASHBOARD-IMPLEMENTATION.md](ADMIN-DASHBOARD-IMPLEMENTATION.md) — 관리자 전용 6개 데이터 집계, 전체 캠페인·신청 현황, 처리 화면 탐색. 기존 권한과 운영 소스 보존.
+
+- 8단계: [INTEGRATION-VERIFICATION.md](INTEGRATION-VERIFICATION.md) — 의존성 설치·빌드 오류 수정, PGlite/SQLite 통합 테스트, 비로그인 접근 및 정적 파일 HTTP 검증. 실제 호스팅·OAuth·동시 접속 검증 별도.

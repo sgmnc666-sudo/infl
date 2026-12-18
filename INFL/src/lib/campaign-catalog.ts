@@ -31,7 +31,7 @@ export async function publicCatalog() {
       d.category,d.channel,d.benefit,d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at,
       (SELECT count(*)::integer FROM infl_applications a WHERE a.campaign_id=c.id) AS applicants
       FROM infl_campaigns c LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
-      WHERE c.closes_at>now() AND (d.campaign_id IS NULL OR (d.review_status='approved' AND d.starts_at<=now()))
+      WHERE c.closes_at>now() AND c.selection_finalized_at IS NULL AND (d.campaign_id IS NULL OR (d.review_status='approved' AND d.starts_at<=now()))
       ORDER BY c.closes_at,c.id LIMIT 300` as CampaignRow[];
     return rows.map(displayCampaign).filter((c):c is Campaign=>!!c);
   } catch {return null;}
@@ -40,7 +40,7 @@ export async function publicCampaign(id:string) {
   const db=database(); if(!db) return null;
   const rows=await db`SELECT c.id,c.capacity,c.closes_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,
     d.category,d.channel,d.benefit,d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at,
-    (c.closes_at>now() AND (d.campaign_id IS NULL OR d.starts_at<=now())) AS open
+    (c.closes_at>now() AND c.selection_finalized_at IS NULL AND (d.campaign_id IS NULL OR d.starts_at<=now())) AS open
     FROM infl_campaigns c LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
     WHERE c.id=${id} AND (d.campaign_id IS NULL OR (d.review_status='approved' AND d.starts_at<=now()))` as CampaignRow[];
   const row=rows[0]; if(!row) return null;

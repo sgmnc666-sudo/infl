@@ -9,12 +9,12 @@ export type Profile = {
   revision:number; updated_at:string;
 };
 const summary = 'subject,role,status,name,instagram,blog,business_number,rejection_reason,revision,updated_at';
-export async function getProfile(subject:string) {
+export async function getProfile(subject:string):Promise<Profile|null> {
   const result=await directory().prepare('SELECT '+summary+' FROM infl_member_profiles WHERE subject=?')
     .bind(subject).all<Profile>();
   return result.results[0]??null;
 }
-export async function creatorDetails(subject:string) {
+export async function creatorDetails(subject:string):Promise<NonNullable<ReturnType<typeof creatorInput>>|null> {
   const result=await directory().prepare("SELECT name,phone,email,region,category,instagram,blog FROM infl_member_profiles WHERE subject=? AND role='creator' AND status='active'")
     .bind(subject).all<NonNullable<ReturnType<typeof creatorInput>>>();
   return result.results[0]??null;
@@ -63,7 +63,7 @@ export async function reviewBusiness(subject:string,revision:number,admin:string
     .bind(approved?'approved':'rejected',approved?'':reason,admin,subject,revision).run();
   return result.meta.changes===1;
 }
-export async function getCertificate(subject:string,revision:number) {
+export async function getCertificate(subject:string,revision:number):Promise<{certificate_type:string;certificate_base64:string}|null> {
   const result=await directory().prepare(`SELECT certificate_type,certificate_base64 FROM infl_member_profiles
     WHERE subject=? AND role='business' AND status='pending' AND revision=?`)
     .bind(subject,revision).all<{certificate_type:string;certificate_base64:string}>();

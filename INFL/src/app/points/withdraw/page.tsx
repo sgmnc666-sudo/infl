@@ -16,7 +16,7 @@ export default async function Withdraw({searchParams}:{searchParams:Promise<{res
   const user=await requireCreator('/points/withdraw'),p=await searchParams,page=Math.max(1,Math.min(100000,parseInt(p.page??'1',10)||1));
   let bank:Awaited<ReturnType<typeof getBank>>,summary:Awaited<ReturnType<typeof pointSummary>>,rows:Awaited<ReturnType<typeof myWithdrawals>>;
   try{[bank,summary,rows]=await Promise.all([getBank(user.id),pointSummary(user.id),myWithdrawals(user.id,page)]);}catch{return <main className="member-shell campaign-main"><h1>출금 신청</h1><p>출금 정보를 불러오지 못했어요.</p></main>;}
-  const enabled=withdrawalsEnabled(),ready=enabled&&!!bank&&!!summary&&canWithdraw(summary.balance);
+  const enabled=withdrawalsEnabled(),outstanding=!!summary&&BigInt(summary.pending_withdrawal)>0n,ready=enabled&&!!bank&&!!summary&&!outstanding&&canWithdraw(summary.balance);
   return <main className="member-shell campaign-main">
     <h1>출금 신청</h1>
     {p.result&&Object.hasOwn(notices,p.result)&&<p role="status" className="member-notice">{notices[p.result]}</p>}
@@ -42,7 +42,7 @@ export default async function Withdraw({searchParams}:{searchParams:Promise<{res
         <p>입금은 운영자의 확인 후 수동 처리됩니다. 이미 진행 중인 출금이 있으면 추가 신청할 수 없어요.</p>
         <label className="member-check"><input required type="checkbox" name="confirm"/>등록 계좌와 신청 금액을 확인했고 포인트 즉시 차감에 동의합니다.</label>
         <button>출금 신청</button>
-      </form>:<p>등록 계좌와 최소 출금 가능 포인트가 필요해요.</p>}
+      </form>:<p>{outstanding?'이미 처리 중인 출금 신청이 있어요. 완료 또는 반려 후 다시 신청할 수 있습니다.':'등록 계좌와 최소 출금 가능 포인트가 필요해요.'}</p>}
     </section>}
     <section className="member-card"><h2>출금 내역</h2>
       {!rows?<p>출금 내역 조회 불가</p>:!rows.length?<p>출금 내역이 없어요.</p>:rows.slice(0,30).map(row=><article key={row.id} className="member-card">

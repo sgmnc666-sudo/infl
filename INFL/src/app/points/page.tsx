@@ -37,7 +37,7 @@ export default async function Points({searchParams}:{searchParams:Promise<{perio
     </section>
     <section className="member-card">
       <h2>출금</h2><p>최소 출금 기준 {format(MIN_WITHDRAWAL)} · 정산 대기 {format(summary.pending_withdrawal)}</p>
-      {withdrawalsEnabled()&&canWithdraw(summary.balance)?<Link href="/points/withdraw" className="member-cta">출금 신청</Link>:<button className="member-cta" disabled>{withdrawalsEnabled()?'최소 출금 포인트 미충족':'출금 운영 준비 중'}</button>}
+      {withdrawalsEnabled()&&BigInt(summary.pending_withdrawal)===0n&&canWithdraw(summary.balance)?<Link href="/points/withdraw" className="member-cta">출금 신청</Link>:<button className="member-cta" disabled>{withdrawalsEnabled()?(BigInt(summary.pending_withdrawal)>0n?'출금 처리 중':'최소 출금 포인트 미충족'):'출금 운영 준비 중'}</button>}
       <p><Link href="/points/withdraw" className="member-link">계좌 등록 및 출금 내역</Link></p>
     </section>
     <section className="member-card">

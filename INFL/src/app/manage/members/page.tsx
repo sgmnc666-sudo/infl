@@ -16,9 +16,10 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
   const q=(typeof params.q==="string"?params.q:"").trim().slice(0,100);
   const page=Math.min(100000,Math.max(1,parseInt(params.page||"1",10)||1));
   const example:Member={subject:"example",provider:"kakao",display_name:"인플 예시 회원",joined_at:"2026-12-03",last_login_at:"2026-12-03",admin_note:"",note_version:0};
-  const rows=developmentPreview
+  let rows:Member[];
+  try{rows=developmentPreview
     ? (page===1 && (example.display_name.includes(q)||example.provider===q)?[example]:[])
-    : await listMembers(q,page);
+    : await listMembers(q,page);}catch{return <section className="member-card" role="status"><h2>회원 관리</h2><p>회원 목록을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.</p></section>;}
   const link=(p:number)=>"/manage/members?"+new URLSearchParams({q,page:String(p)});
   return <section aria-label="회원 관리">
     <h2 className="mb-3 text-xl font-bold">회원 관리</h2>
@@ -28,7 +29,7 @@ export default async function Members({searchParams}:{searchParams:Promise<{q?:s
       <input className="rounded-lg border px-3 py-2" aria-label="회원 검색" maxLength={100} name="q" defaultValue={q} placeholder="닉네임 또는 로그인 제공자"/>
       <button className="manage-action">검색</button>
     </form>
-    {params.result && <p role="status" className="manage-notice">{params.result==="saved"?"메모를 저장했어요.":params.result==="changed"?"다른 변경이 있어요. 최신 메모를 확인해 주세요.":"입력 내용을 다시 확인해 주세요."}</p>}
+    {params.result && <p role="status" className="manage-notice">{params.result==="saved"?"메모를 저장했어요.":params.result==="changed"?"다른 변경이 있어요. 최신 메모를 확인해 주세요.":params.result==="unavailable"?"메모를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.":"입력 내용을 다시 확인해 주세요."}</p>}
     {!rows.length && <p className="member-card">표시할 회원이 없어요.</p>}
     {rows.slice(0,30).map(row=><article key={row.subject} className="member-card">
       <h3 className="font-bold text-lg">{row.display_name}</h3>
