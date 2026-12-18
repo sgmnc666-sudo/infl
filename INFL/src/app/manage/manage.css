@@ -1,0 +1,25 @@
+.manage-page .campaign-main { max-width: 1060px; }
+.manage-page h1 { margin-bottom: 24px; }
+.manage-notice, .manage-status:not(:empty) { background: #f7f4fa; color: #624c74; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; font-size: .94rem; }
+.manage-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; align-items: start; }
+.manage-page .member-card { margin: 0 0 16px; background: white; border: 1px solid var(--stroke); border-radius: 16px; padding: clamp(18px,2.4vw,26px); }
+.manage-list .member-card { margin: 0; }
+.manage-card-head { display: flex; gap: 16px; align-items: center; border-bottom: 1px solid var(--stroke); padding-bottom: 16px; margin-bottom: 16px; }
+.manage-card-head img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
+.manage-card-head p { color: var(--accent); font-size: .875rem; font-weight: 650; margin-bottom: 4px; }
+.manage-card-head h2 { font-size: 1.3rem; font-weight: 800; line-height: 1.35; letter-spacing: -.045em; }
+.manage-person, .manage-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.manage-person { justify-content: space-between; }
+.manage-person div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; overflow-wrap: anywhere; }
+.manage-person div span,.manage-page .member-meta { color: #6c6572; font-size: .9rem; }
+.manage-tag { color: #624080; background: #f3eef8; padding: 4px 10px; font-size: .875rem; font-weight: 650; border-radius: 20px; }
+.manage-actions,.manage-person + .manage-action { margin-top: 18px; }
+.manage-page .manage-action,.manage-page .member-form button { display: inline-block; background: var(--campaign-purple); color: white; border-radius: 10px; font-weight: 700; padding: 10px 16px; }
+.manage-page .manage-action.secondary { background: #f5f1f8; color: #61417d; }
+.manage-page button:disabled { opacity: .55; }
+.manage-page details { border-top: 1px solid var(--stroke); margin-top: 14px; padding-top: 12px; }
+.manage-page summary { font-weight: 650; cursor: pointer; }
+.manage-page details p { margin: 8px 0; overflow-wrap: anywhere; }
+.manage-page .member-link { color: var(--campaign-purple); text-decoration: underline; }
+.manage-page .member-form input:not([type=hidden]) { border-color: #cfc9d4; color: inherit; }
+@media(max-width:700px) { .manage-list { grid-template-columns: 1fr; } }

@@ -1,0 +1,16 @@
+.main{min-height:80svh;display:grid;place-items:center;background:white;padding:48px 16px;color:#25222a}
+.box{width:100%;max-width:440px;text-align:center;background:#fff;border:1px solid var(--stroke);border-radius:24px;padding:40px clamp(20px,5vw,40px);box-shadow:0 16px 50px #40245908}
+.box h1{font-weight:750;font-size:28px;letter-spacing:-.07em;margin:0 0 8px}
+.intro,.note{font-size:16px;line-height:1.6;color:#655d6b;text-wrap:pretty;word-break:keep-all}
+.options{display:grid;gap:10px;margin:26px 0 16px}
+.options button{display:grid;grid-template-columns:26px 1fr 48px;align-items:center;position:relative;min-height:52px;border:1px solid var(--stroke);border-radius:11px;padding:10px 12px;color:#29252d;background:#fff;font:inherit;font-weight:650;cursor:pointer}
+.options button:disabled{cursor:default}
+.options button[data-provider=kakao]{background:#fee500;border-color:#fee500;color:#301d13}
+.options button[data-provider=naver]{background:#03c75a;border-color:#03c75a;color:#102e18}
+.options b{font:bold 23px Arial;color:white}
+.options svg{width:22px;height:22px;justify-self:center}
+.options small{font-size:12px;font-weight:500}
+.note{font-size:14px;margin:0 0 20px}
+.message{font-size:14px;color:#a52c23;margin:4px 0 0}
+.home{font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.options .confirm { display:block; background:var(--accent); color:white; }
