@@ -2,7 +2,7 @@ import Link from "next/link";
 import {isMemberAdmin} from "@/lib/member-directory";
 import { developmentPreview } from "@/lib/development";
 import DevelopmentPanel from "@/components/DevelopmentPanel";
-import { campaigns } from '@/lib/campaigns';
+import { displayCampaign,type CampaignRow } from '@/lib/campaign-catalog';
 import { database, readData, labels, koreanDate, type Entry } from '@/lib/data';
 import { requireOperator } from '@/lib/member-access';
 import { operatorAction } from '../activity/actions';
@@ -18,18 +18,22 @@ export default async function Manage({searchParams}:{searchParams:Promise<{messa
   if (developmentPreview) return <><Link className="manage-action mb-4" href="/manage/members">회원 관리</Link><DevelopmentPanel view="manage"/></>;
   const user=await requireOperator('/manage');
   const db=database();
-  const owned=db&&await readData(()=>db`SELECT c.id,c.capacity FROM infl_campaigns c JOIN infl_operators o ON o.campaign_id=c.id WHERE o.subject=${user.id} ORDER BY c.id`);
+  const owned=db&&await readData(()=>db`SELECT c.id,c.capacity,c.closes_at,d.review_status,d.title,d.area,d.region,d.address,d.hours,d.category,d.channel,d.benefit,
+    d.description,d.mission,d.starts_at,d.selection_at,d.visit_starts_at,d.visit_ends_at,d.review_due_at
+    FROM infl_campaigns c JOIN infl_operators o ON o.campaign_id=c.id LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
+    WHERE o.subject=${user.id} ORDER BY c.id`);
   const entries=owned?.length && db ? await readData(()=>db`SELECT a.id,a.campaign_id,a.nickname,a.channel_url,a.status,a.visit_at,a.review_url,a.review_note,a.created_at
     FROM infl_applications a JOIN infl_operators o ON o.campaign_id=a.campaign_id
     WHERE o.subject=${user.id} ORDER BY a.created_at DESC`) as Entry[]|null : [];
   const message = (await searchParams).message;
   return <>
-    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link></div>}
+    {!isMemberAdmin(user.id)&&<p className="mb-4"><Link className="manage-action" href="/manage/campaigns">내 캠페인 등록·수정</Link></p>}
+    {isMemberAdmin(user.id) && <div className="flex flex-wrap gap-2 mb-4"><Link className="manage-action" href="/manage/members">회원 관리</Link><Link className="manage-action" href="/manage/businesses">사업자 승인</Link><Link className="manage-action" href="/manage/campaign-review">캠페인 승인</Link></div>}
     {message && Object.hasOwn(messages, message) && <p role="status" className="manage-notice">{messages[message]}</p>}
     {!owned||!entries?<p className="member-card">지금은 운영 정보를 불러올 수 없어요.</p>:
       !owned.length?<p className="member-card">담당자로 등록된 캠페인이 없어요.</p>:
       owned.map(item=>{
-        const campaign=campaigns.find(c=>c.id===item.id);
+        const campaign=displayCampaign(item as CampaignRow)??undefined;
         const pending=entries.filter(row=>row.campaign_id===item.id);
         return <section className="member-card" key={item.id}><ManageCardHeader campaign={campaign} fallback={item.id}/><p>신청 {pending.length}명 · 선정 {pending.filter(r=>r.status!=='pending').length} / {item.capacity}명</p>
           {!pending.length?<p className="member-meta">첫 신청을 기다리고 있어요.</p>:pending.map(row=>{

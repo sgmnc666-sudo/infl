@@ -6,18 +6,24 @@ import { campaigns } from '@/lib/campaigns';
 import { database, readData, koreanDate, messages } from '@/lib/data';
 import CampaignApplication from "@/components/CampaignApplication";
 import { requireCreator } from '@/lib/member-access';
+import { publicCampaign } from '@/lib/campaign-catalog';
 import { apply } from '@/app/activity/actions';
 
 export const dynamic='force-dynamic';
 export default async function ApplyPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{message?:string}>}) {
   const {id}=await params;
-  const campaign=campaigns.find(c=>c.id===id);
-  if(!campaign) notFound();
-  if (developmentPreview) return <CampaignApplication campaign={campaign}><DevelopmentPanel view="apply" campaignId={id}/></CampaignApplication>;
+  if (developmentPreview) {
+    const demo=campaigns.find(c=>c.id===id);
+    if(!demo) notFound();
+    return <CampaignApplication campaign={demo}><DevelopmentPanel view="apply" campaignId={id}/></CampaignApplication>;
+  }
+  const published=await publicCampaign(id);
+  if(!published) notFound();
+  const campaign=published.campaign;
   const user=await requireCreator('/apply/'+id);
   const registeredChannel=campaign.channel==='인스타그램'?user.profile.instagram:user.profile.blog;
   const db=database();
-  const rows=db && await readData(()=>db`SELECT capacity,closes_at,closes_at>now() AS open,
+  const rows=db && await readData(()=>db`SELECT capacity,closes_at,
     EXISTS(SELECT 1 FROM infl_applications a WHERE a.campaign_id=c.id AND a.subject=${user.id}) AS applied
     FROM infl_campaigns c WHERE id=${id}`);
   const item=rows?.[0];
@@ -25,7 +31,7 @@ export default async function ApplyPage({params,searchParams}:{params:Promise<{i
   return <CampaignApplication campaign={campaign} capacity={item?.capacity}>
     <p className="campaign-status" role="status">{message && Object.hasOwn(messages, message) && messages[message]}</p>
     {item?.applied?<><p>이미 신청한 캠페인이에요.</p><Link className="campaign-cta" href="/activity">내 신청 보기</Link></>:
-      !item?.open?<><p>{rows===null?'현재 신청 접수를 준비하고 있어요.':'현재 신청을 받지 않는 캠페인이에요.'}</p><Link className="campaign-cta" href="/">다른 캠페인 보기</Link></>:
+      !(item&&published.open)?<><p>{rows===null?'현재 신청 접수를 준비하고 있어요.':'현재 신청을 받지 않는 캠페인이에요.'}</p><Link className="campaign-cta" href="/">다른 캠페인 보기</Link></>:
       !registeredChannel?<><p>이 캠페인에 필요한 활동 채널이 등록되지 않았어요. 신청할 수 없어요.</p><Link className="campaign-cta" href="/onboarding">회원 정보 확인</Link></>:
       <><p className="campaign-note">{koreanDate(item.closes_at)} 마감</p>
       <form action={apply.bind(null,id)} className="campaign-form">

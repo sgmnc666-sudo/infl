@@ -1,4 +1,11 @@
-export const campaigns = [
+export type Campaign = {
+  id:string;title:string;area:string;region:string;category:string;channel:string;
+  benefit:string;capacity:number;image:string;copy:string;
+  address?:string;hours?:string;mission?:string;startsAt?:string;closesAt?:string;
+  selectionAt?:string;visitStartsAt?:string;visitEndsAt?:string;reviewDueAt?:string;
+  applicants?:number;
+};
+export const campaigns:Campaign[] = [
  {id:"bar",title:"야화 혼술바",area:"구로디지털단지",region:"구로",category:"술집·바",channel:"인스타그램",benefit:"시그니처 칵테일 2잔 제공",capacity:5,image:"/images/cocktail.webp",copy:"은은한 조명 아래, 바텐더가 건네는 시그니처 칵테일을 만나보세요."},
  {id:"cake",title:"디저트 카페",area:"성수",region:"성동",category:"카페·디저트",channel:"블로그",benefit:"딸기 케이크 1조각 + 음료 1잔",capacity:4,image:"/images/cake.webp",copy:"제철 딸기와 부드러운 생크림이 어우러진 오후의 디저트 타임."},
  {id:"coffee",title:"온정 카페",area:"망원",region:"마포",category:"카페·디저트",channel:"인스타그램",benefit:"시그니처 라테 2잔 제공",capacity:6,image:"/images/coffee.webp",copy:"고소한 에스프레소와 다정한 분위기가 있는 동네 카페입니다."},

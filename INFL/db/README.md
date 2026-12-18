@@ -14,3 +14,7 @@ Sites의 D1 바인딩 DB와 drizzle/ 마이그레이션이 회원 디렉터리�
 ## 회원 역할 마이그레이션
 
 배포 전 D1에 `drizzle/0001_member_profiles.sql`을 적용하세요. 기존 회원 및 운영 담당자 데이터는 변경하지 않습니다. 기존 계정은 최초 이용 시 회원 유형 선택이 필요하며 일반 사업자는 최초 승인 후 기존 PostgreSQL 담당 캠페인 지정이 있어야 운영할 수 있습니다. 운영자 환경변수로 지정된 관리자 계정은 별도 사업자 승인 없이 관리자 기능에 접근하지만 기존 캠페인 권한 검사는 그대로 적용됩니다.
+
+## 사업자 캠페인 등록
+
+PostgreSQL에 `db/migrations/0001_campaign_details.sql`을 추가 적용해야 합니다. 기존 수동 등록 캠페인과 모집 데이터는 보존합니다. 상세 적용 방법은 [캠페인 개발 일지](../docs/CAMPAIGN-MANAGEMENT-IMPLEMENTATION.md)를 참고하세요.

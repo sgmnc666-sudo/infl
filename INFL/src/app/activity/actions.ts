@@ -4,13 +4,14 @@ import { redirect } from 'next/navigation';
 import { database } from '@/lib/data';
 import { requireCreator, requireOperator } from '@/lib/member-access';
 import { allowedChannel } from '@/lib/channel-validation';
-import { campaigns } from '@/lib/campaigns';
+import { publicCampaign } from '@/lib/campaign-catalog';
 
 export async function apply(campaignId: string, form: FormData) {
-  const campaign = campaigns.find(c => c.id === campaignId);
-  if (!campaign) redirect('/');
   const path = '/apply/' + campaignId;
   const user = await requireCreator(path);
+  let published;try{published=await publicCampaign(campaignId);}catch{redirect(path+'?message=unavailable');}
+  if(!published) redirect('/');
+  const campaign=published.campaign;
   const nickname = String(form.get('nickname') ?? '').trim();
   const registeredChannel = campaign.channel==='인스타그램'?user.profile.instagram:user.profile.blog;
   const channel = allowedChannel(registeredChannel, campaign.channel);
@@ -20,7 +21,10 @@ export async function apply(campaignId: string, form: FormData) {
   let message = 'sent';
   try {
     const result = await db`
-      WITH eligible AS (SELECT id FROM infl_campaigns WHERE id=${campaignId} AND closes_at > now()),
+      WITH eligible AS (
+        SELECT c.id FROM infl_campaigns c LEFT JOIN infl_campaign_details d ON d.campaign_id=c.id
+        WHERE c.id=${campaignId} AND c.closes_at>now() AND
+          (d.campaign_id IS NULL OR (d.review_status='approved' AND d.starts_at<=now() AND d.channel=${campaign.channel}))),
         registered AS (INSERT INTO infl_applications (campaign_id,subject,nickname,channel_url)
           SELECT id,${user.id},${nickname},${channel} FROM eligible ON CONFLICT DO NOTHING RETURNING id)
       SELECT EXISTS(SELECT 1 FROM eligible) AS eligible, EXISTS(SELECT 1 FROM registered) AS registered`;
@@ -52,7 +56,7 @@ export async function memberAction(form: FormData) {
     } else if (form.get('intent') === 'review') {
       const rows = await db`SELECT campaign_id FROM infl_applications
         WHERE id=${id} AND subject=${user.id} AND status IN ('visited','revision')`;
-      const campaign = campaigns.find(c => c.id === rows[0]?.campaign_id);
+      const campaign=rows[0]? (await publicCampaign(String(rows[0].campaign_id)))?.campaign:undefined;
       const review = allowedChannel(form.get('review'), campaign?.channel ?? '');
       if (!review) message='invalid';
       else {

@@ -34,7 +34,7 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{r
       <p>{profile.role==='creator'?'인플루언서':'사업자'} · {profile.status==='active'?'등록 완료':profile.status==='pending'?'승인 대기':profile.status==='approved'?'승인 완료':'승인 반려'}</p>
       {profile.status==='active'&&<Link className="member-cta" href="/activity">내 활동</Link>}
       {profile.status==='pending'&&<p>사업자등록증 확인 후 관리 기능을 이용할 수 있어요.</p>}
-      {profile.status==='approved'&&<Link className="member-cta" href="/manage">파트너 센터</Link>}
+      {profile.status==='approved'&&<div className="flex flex-wrap gap-2"><Link className="member-cta" href="/manage">파트너 센터</Link><Link className="member-link" href="/manage/campaigns">캠페인 등록·수정</Link></div>}
       {profile.status==='rejected'&&<p>반려 사유: {profile.rejection_reason}</p>}
     </section>}
     {!profile&&<section className="member-card flex flex-wrap gap-3">
