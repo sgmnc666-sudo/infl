@@ -8,9 +8,10 @@ export async function pointSummary(subject:string){
   const rows=await db`SELECT COALESCE(sum(amount),0)::text AS balance,
     COALESCE(sum(amount) FILTER(WHERE kind='referral_reward'),0)::text AS earned,
     (0-COALESCE(sum(amount) FILTER(WHERE kind='referral_reversal'),0))::text AS reversed,
-    (SELECT count(*)::integer FROM infl_first_review_approval WHERE referrer_subject=${subject}) AS milestones
+    (SELECT count(*)::integer FROM infl_first_review_approval WHERE referrer_subject=${subject}) AS milestones,
+    (SELECT COALESCE(sum(amount),0)::text FROM infl_withdrawals WHERE owner_subject=${subject} AND status IN ('pending','approved')) AS pending_withdrawal
     FROM infl_point_ledger WHERE owner_subject=${subject}`;
-  return rows[0] as {balance:string;earned:string;reversed:string;milestones:number};
+  return rows[0] as {balance:string;earned:string;reversed:string;milestones:number;pending_withdrawal:string};
 }
 export async function pointHistory(subject:string,days:number,page:number){
   const db=database();if(!db)return null;

@@ -5,7 +5,7 @@ import {isMemberAdmin} from '@/lib/member-directory';
 import {rewardsForAdmin,type RewardEntry} from '@/lib/points';
 import {reversePoints} from './actions';
 export const dynamic='force-dynamic';
-const messages:Record<string,string>={saved:'회수 기록을 추가했어요.',changed:'이미 회수됐거나 지급 내역이 없어요.',invalid:'회수 사유와 확인을 입력해 주세요.',unavailable:'서버 오류가 발생했어요.'};
+const messages:Record<string,string>={saved:'회수 기록을 추가했어요.',changed:'이미 회수됐거나 지급 내역이 없어요.',invalid:'회수 사유와 확인을 입력해 주세요.',unavailable:'회수할 수 없어요. 출금 진행 중인 건이나 서버 상태를 확인해 주세요.'};
 export default async function PointAdmin({searchParams}:{searchParams:Promise<{page?:string;q?:string;result?:string}>}){
   const admin=await requireMember('/manage/points');if(!isMemberAdmin(admin.id))notFound();
   const p=await searchParams,q=typeof p.q==='string'?p.q.trim().slice(0,512):'',page=Math.max(1,Math.min(100000,parseInt(p.page??'1',10)||1));
